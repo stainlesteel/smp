@@ -2,9 +2,27 @@ import 'package:flutter/material.dart';
 import 'comps.dart';
 import 'package:gap/gap.dart';
 import 'package:file_picker/file_picker.dart';
+import 'pages.dart';
+
+final GlobalKey<NavigatorState> navkey = GlobalKey<NavigatorState>();
 
 void main() {
-  runApp(const MyHomePage());
+  runApp(const APP());
+}
+
+class APP extends StatelessWidget {
+  const APP({super.key});
+
+  @override
+  Widget build(BuildContext context) {
+
+    return MaterialApp(
+      title: 'Flutter Demo',
+      debugShowCheckedModeBanner: false,
+      navigatorKey: navkey,
+      home: MyHomePage(),
+     );
+  }
 }
 
 class MyHomePage extends StatefulWidget {
@@ -15,17 +33,18 @@ class MyHomePage extends StatefulWidget {
 }
 
 class _MyHomePageState extends State<MyHomePage> {
-  final GlobalKey<ScaffoldMessengerState> gkey = GlobalKey();             
 
-  void runFile(BuildContext context) async {
+  Future<PlatformFile?> runFile(BuildContext context) async {
+
     FilePickerResult? reso = await FilePicker.platform.pickFiles(
       allowMultiple: false,
       type: FileType.audio,
     );
     if (reso != null) {
       PlatformFile file = reso.files.first;
+      return file;
     } else {
-      gkey.currentState?.showSnackBar(
+      ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
           content: Text('User denied file selection.'),
           action: SnackBarAction(
@@ -34,37 +53,53 @@ class _MyHomePageState extends State<MyHomePage> {
           ), 
         ),
       );
+      return null;
     }
   }
 
   @override
   Widget build(BuildContext context) {
-  return MaterialApp(
-    title: 'Flutter Demo',
-    scaffoldMessengerKey: gkey,
-    home: Scaffold(
-      body: Center(
-        child: Column(
-          mainAxisAlignment: MainAxisAlignment.center,
-          children: <Widget>[
-            Text('smp', style: getTextStyling(0, context)),
-            Text('simple music player', style: getTextStyling(1, context)),
-            Gap(15),
-            FilledButton.tonal(
-              onPressed: () async {
-                runFile(context);
-              },
-              child: Text('Continue with File'),
-            ),
-            Gap(10),
-            FilledButton.tonal(
-              onPressed: () {},
-              child: Text('Continue with URL'),
-            ),
-          ],
+    Widget column1 = Center(
+          child: Column(
+            mainAxisAlignment: MainAxisAlignment.center,
+            children: <Widget>[
+              Text('smp', style: getTextStyling(0, context)),
+              Text('simple music player', style: getTextStyling(1, context)),
+              Gap(15),
+              Builder(
+                builder: (BuildContext context) {
+                  return FilledButton.tonal(
+                    onPressed: () async {
+                      var file = await runFile(context);
+                      if (file == null) {
+                        // do nothing
+                      } else {
+                        Navigator.of(context).push(
+                          MaterialPageRoute(
+                            builder: (context) => MusicPage(data: file), 
+                          ),
+                        );
+                      }
+                    },
+                    child: Text('Continue with File'),
+                  );
+                },
+              ),
+              Gap(10),
+              FilledButton.tonal(
+                onPressed: () {},
+                child: Text('Continue with URL'),
+              ),
+            ],
+          ),
+        );
+    return Directionality(
+      textDirection: TextDirection.ltr,
+      child: Builder(
+          builder: (BuildContext context) => Scaffold(
+          body: column1,
         ),
-      ),
-    ),
-   );
+      ), 
+    );
   }
 }

@@ -17,6 +17,14 @@ packages:
       url: "https://pub.dev"
     source: hosted
     version: "2.13.0"
+  audio_info:
+    dependency: "direct main"
+    description:
+      name: audio_info
+      sha256: "1129d350140bb4c69e74290d8bf914228582a70aff4a91653cccc014f3efc15a"
+      url: "https://pub.dev"
+    source: hosted
+    version: "0.0.3"
   audio_session:
     dependency: transitive
     description:
