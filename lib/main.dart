@@ -3,11 +3,20 @@ import 'comps.dart';
 import 'package:gap/gap.dart';
 import 'package:file_picker/file_picker.dart';
 import 'pages.dart';
+import 'package:metadata_god/metadata_god.dart';
+import 'package:provider/provider.dart';
 
 final GlobalKey<NavigatorState> navkey = GlobalKey<NavigatorState>();
 
-void main() {
-  runApp(const APP());
+Future<void> main() async {
+  WidgetsFlutterBinding.ensureInitialized();
+  await MetadataGod.initialize();
+  runApp(
+    ChangeNotifierProvider(
+      create: (context) => AudioManager(),
+      child: const APP(),
+    )
+  );
 }
 
 class APP extends StatelessWidget {
@@ -76,7 +85,9 @@ class _MyHomePageState extends State<MyHomePage> {
                       } else {
                         Navigator.of(context).push(
                           MaterialPageRoute(
-                            builder: (context) => MusicPage(data: file), 
+                            builder: (context) {
+                              return MusicPage(data: file);
+                            } , 
                           ),
                         );
                       }

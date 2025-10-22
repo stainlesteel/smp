@@ -1,9 +1,10 @@
 import 'package:flutter/material.dart';
 import 'package:just_audio/just_audio.dart';
-import 'package:audio_info/audio_info.dart';
+import 'package:metadata_god/metadata_god.dart';
 import 'dart:typed_data';
 import 'comps.dart';
 import 'package:file_picker/file_picker.dart';
+import 'package:provider/provider.dart';
 
 class MusicPage extends StatefulWidget {
 
@@ -16,35 +17,45 @@ class MusicPage extends StatefulWidget {
 }
 
 class _MusicPageState extends State<MusicPage> {
+// TODO: complete this 
   @override
   void initState() {
     super.initState();
+    super.didChangeDependencies();
     get_metadata();
   }
-  AudioData? mustard;
-  Uint8List? image;
+  
+  final aum = Provider.of<AudioManager>(context, listen: true);
+
+  Metadata? mdata;
 
   Future<void> get_metadata() async {
-    AudioData? mdata = await AudioInfo.getAudioInfo(widget.data.path!);
-    Uint8List? dataPicture = await AudioInfo.getAudioImage(widget.data.path!);
+    Metadata meta = await MetadataGod.readMetadata(file: "${widget.data.path}");
+    print('${meta?.title}');
     setState(() {
-      mustard = mdata;
-      image = dataPicture;
+      meta = mdata!;
     });
   }
 
+
   @override
   Widget build(BuildContext context) {
-
     return Scaffold(
       body: Center(
         child: Column(
           mainAxisAlignment: MainAxisAlignment.center,
           children: <Widget>[
             if (image != null)
-              Image.memory(image),
-            Text('${mustard.title!}', style: getTextStyling(1, context)),
-
+              Image.memory(image!),
+            Text('${mdata?.title ?? widget.data.name}', style: getTextStyling(2, context)),
+            Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Text('${mdata?.artist ?? 'Unknown artist'}', style: getTextStyling(3, context)),
+                Text('  |  '),
+                Text('${mdata?.album ?? 'Unknown album'}', style: getTextStyling(3, context)),
+              ],
+            ),
           ]
         )
       )
