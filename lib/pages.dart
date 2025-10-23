@@ -17,47 +17,77 @@ class MusicPage extends StatefulWidget {
 }
 
 class _MusicPageState extends State<MusicPage> {
-// TODO: complete this 
+// TODO: fix broken button (or broken bool)
   @override
   void initState() {
     super.initState();
-    super.didChangeDependencies();
-    get_metadata();
+    get_metadata().then((Metadata result) {
+      Metadata meta = result;
+    });
+    String fpath = widget.data.path!;
+    if (widget.data is PlatformFile) {
+      Provider.of<AudioManager>(context, listen: false).setPath(fpath, 1);
+    } else {
+      Provider.of<AudioManager>(context, listen: false).setPath(fpath, 0);
+    }
+    Provider.of<AudioManager>(context, listen: false).Play();
   }
   
-  final aum = Provider.of<AudioManager>(context, listen: true);
-
   Metadata? mdata;
 
-  Future<void> get_metadata() async {
-    Metadata meta = await MetadataGod.readMetadata(file: "${widget.data.path}");
-    print('${meta?.title}');
-    setState(() {
-      meta = mdata!;
-    });
+  Future<Metadata> get_metadata() async {
+    Metadata _meta = await MetadataGod.readMetadata(file: "${widget.data.path}");
+    print('${_meta?.title}');
+    return _meta;
   }
 
 
   @override
   Widget build(BuildContext context) {
+    final ama = context.watch<AudioManager>();
+
+    Widget page1 = FutureBuilder<Metadata>(
+      future: get_metadata(),
+      builder: (BuildContext context, AsyncSnapshot<Metadata> snap) {
+        if (snap.hasData) {
+          return Column(
+            mainAxisAlignment: MainAxisAlignment.center,
+            children: <Widget>[
+              Text('${snap.data?.title }', style: getTextStyling(2, context)),
+              SingleChildScrollView(
+                scrollDirection: Axis.horizontal,
+                child: Row(
+                  mainAxisSize: MainAxisSize.min,
+                  mainAxisAlignment: MainAxisAlignment.center,
+                  children: [
+                    Text('${snap.data?.artist ?? 'Unknown artist'}', style: getTextStyling(3, context)),
+                    Text('  |  '),
+                    Text('${snap.data?.album ?? 'Unknown album'}', style: getTextStyling(3, context)),
+                  ],
+                ),
+              ),
+              FilledButton.tonal(
+                onPressed: () {
+                  print('${ama.isPlaying}');
+                  if (ama.isPlaying == true) {
+                    Provider.of<AudioManager>(context, listen: false).Pause();
+                  } else if (ama.isPlaying == false) {
+                    Provider.of<AudioManager>(context, listen: false).Play();
+                  }
+                },
+                child: Text('${ama.isPlaying ? 'no': 'playing'}'),
+              ),
+            ]
+          );
+        } else {
+          return const CircularProgressIndicator();
+        }
+      }
+    );
+
     return Scaffold(
       body: Center(
-        child: Column(
-          mainAxisAlignment: MainAxisAlignment.center,
-          children: <Widget>[
-            if (image != null)
-              Image.memory(image!),
-            Text('${mdata?.title ?? widget.data.name}', style: getTextStyling(2, context)),
-            Row(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                Text('${mdata?.artist ?? 'Unknown artist'}', style: getTextStyling(3, context)),
-                Text('  |  '),
-                Text('${mdata?.album ?? 'Unknown album'}', style: getTextStyling(3, context)),
-              ],
-            ),
-          ]
-        )
+        child: page1, 
       )
     );
   }

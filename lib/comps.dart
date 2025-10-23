@@ -5,6 +5,7 @@ import 'dart:io';
 
 class AudioManager with ChangeNotifier {
   final player = AudioPlayer();
+  bool isPlaying = true;
 
   Future<void> setPath(String path, int index) async {
     if (index == 0) {
@@ -17,10 +18,14 @@ class AudioManager with ChangeNotifier {
 
   Future<void> Play() async {
     await player.play();
+    isPlaying = true;
+    notifyListeners();
   }
 
   Future<void> Pause() async {
     await player.pause();
+    isPlaying = false;
+    notifyListeners();
   }
 
   Future<void> Seek(int number) async {
