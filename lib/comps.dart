@@ -5,7 +5,7 @@ import 'dart:io';
 
 class AudioManager with ChangeNotifier {
   final player = AudioPlayer();
-  bool isPlaying = true;
+  late bool isPaused = player.playing;
 
   Future<void> setPath(String path, int index) async {
     if (index == 0) {
@@ -18,18 +18,31 @@ class AudioManager with ChangeNotifier {
 
   Future<void> Play() async {
     await player.play();
-    isPlaying = true;
+    isPaused == false;
     notifyListeners();
   }
 
-  Future<void> Pause() async {
-    await player.pause();
-    isPlaying = false;
+  Future<void> Playback() async {
+    print('the bool is $isPaused');
+
+    if (isPaused == true) {
+      isPaused = false;
+      await player.play();
+    } else if (isPaused == false) {
+      isPaused = true;
+      await player.pause();
+    }
+
+    print('bool has changed to $isPaused');
     notifyListeners();
   }
 
   Future<void> Seek(int number) async {
     await player.seek(Duration(seconds: number));
+  }
+
+  Future<void> Vseek(Duration? dur) async {
+    await player.seek(dur);
   }
 
   Future<void> Speed(double speed) async {

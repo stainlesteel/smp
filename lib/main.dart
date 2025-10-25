@@ -83,13 +83,16 @@ class _MyHomePageState extends State<MyHomePage> {
                       if (file == null) {
                         // do nothing
                       } else {
-                        Navigator.of(context).push(
+                        final reso = await Navigator.push(
+                          context,
                           MaterialPageRoute(
-                            builder: (context) {
-                              return MusicPage(data: file);
-                            } , 
+                            builder: (context) => MusicPage(data: file),
                           ),
                         );
+                        if (reso == null) {
+                          Provider.of<AudioManager>(context, listen: false).Playback();
+                          Provider.of<AudioManager>(context, listen: false).Stop();
+                        }
                       }
                     },
                     child: Text('Continue with File'),
@@ -108,6 +111,7 @@ class _MyHomePageState extends State<MyHomePage> {
       textDirection: TextDirection.ltr,
       child: Builder(
           builder: (BuildContext context) => Scaffold(
+          appBar: AppBar(),
           body: column1,
         ),
       ), 

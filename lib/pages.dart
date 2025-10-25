@@ -18,22 +18,8 @@ class MusicPage extends StatefulWidget {
 
 class _MusicPageState extends State<MusicPage> {
 // TODO: fix broken button (or broken bool)
-  @override
-  void initState() {
-    super.initState();
-    get_metadata().then((Metadata result) {
-      Metadata meta = result;
-    });
-    String fpath = widget.data.path!;
-    if (widget.data is PlatformFile) {
-      Provider.of<AudioManager>(context, listen: false).setPath(fpath, 1);
-    } else {
-      Provider.of<AudioManager>(context, listen: false).setPath(fpath, 0);
-    }
-    Provider.of<AudioManager>(context, listen: false).Play();
-  }
-  
-  Metadata? mdata;
+
+  late Future<Metadata> _metadata;
 
   Future<Metadata> get_metadata() async {
     Metadata _meta = await MetadataGod.readMetadata(file: "${widget.data.path}");
@@ -41,14 +27,34 @@ class _MusicPageState extends State<MusicPage> {
     return _meta;
   }
 
+  @override
+  void initState() {
+    super.initState();
+    String fpath = widget.data.path!;
+    _metadata = get_metadata();
+    if (widget.data is PlatformFile) {
+      Provider.of<AudioManager>(context, listen: false).setPath(fpath, 1);
+    } else {
+      Provider.of<AudioManager>(context, listen: false).setPath(fpath, 0);
+    }
+    Provider.of<AudioManager>(context, listen: false).Play();
+  }
+
+  @override
+  void dispose() {
+    super.dispose();
+  }
+  
+  Metadata? mdata;
+  String? mustard;
 
   @override
   Widget build(BuildContext context) {
-    final ama = context.watch<AudioManager>();
 
     Widget page1 = FutureBuilder<Metadata>(
-      future: get_metadata(),
+      future: _metadata,
       builder: (BuildContext context, AsyncSnapshot<Metadata> snap) {
+        final ama = context.watch<AudioManager>();
         if (snap.hasData) {
           return Column(
             mainAxisAlignment: MainAxisAlignment.center,
@@ -66,17 +72,32 @@ class _MusicPageState extends State<MusicPage> {
                   ],
                 ),
               ),
-              FilledButton.tonal(
-                onPressed: () {
-                  print('${ama.isPlaying}');
-                  if (ama.isPlaying == true) {
-                    Provider.of<AudioManager>(context, listen: false).Pause();
-                  } else if (ama.isPlaying == false) {
-                    Provider.of<AudioManager>(context, listen: false).Play();
-                  }
-                },
-                child: Text('${ama.isPlaying ? 'no': 'playing'}'),
+              Row(
+                mainAxisSize: MainAxisSize.min,
+                mainAxisAlignment: MainAxisAlignment.center,
+                children: <Widget>[
+                  IconButton(
+                    onPressed: () {
+                      Provider.of<AudioManager>(context, listen: false).Vseek(Duration.zero);
+                    },
+                    icon: Icon(Icons.arrow_back)
+                  ),
+                  IconButton(
+                    onPressed: () {
+                      Provider.of<AudioManager>(context, listen: false).Playback();
+                    },
+                    icon: Icon(ama.player.playing ? Icons.music_note : Icons.pause),
+                  ),
+                  IconButton(
+                    onPressed: () {
+                      Provider.of<AudioManager>(context, listen: false).Vseek(ama.player.duration);
+                    },
+                    icon: Icon(Icons.arrow_right),
+                  ),
+
+                ],
               ),
+
             ]
           );
         } else {
@@ -86,6 +107,7 @@ class _MusicPageState extends State<MusicPage> {
     );
 
     return Scaffold(
+      appBar: AppBar(),
       body: Center(
         child: page1, 
       )
