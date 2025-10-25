@@ -5,6 +5,7 @@ import 'dart:typed_data';
 import 'comps.dart';
 import 'package:file_picker/file_picker.dart';
 import 'package:provider/provider.dart';
+import 'package:gap/gap.dart';
 
 class MusicPage extends StatefulWidget {
 
@@ -44,8 +45,12 @@ class _MusicPageState extends State<MusicPage> {
         width: sheetWidth,
         child: Column(
           mainAxisSize: MainAxisSize.min,
+          mainAxisAlignment: MainAxisAlignment.center,
           children: <Widget>[
             Text('Set Audio Speed', style: getTextStyling(2, context)),
+            Gap(10),
+            Text('Numbers below 0.25, above 4, and 0 are not allowed.'),
+            Gap(10),
             ListTile(
               title: TextField(
                 decoration: InputDecoration(
@@ -53,28 +58,18 @@ class _MusicPageState extends State<MusicPage> {
                   hintText: 'Type a number',
                 ),
                 onChanged: (text) {
-                  bool isNum = double.tryParse(text) != null;
-                  if (isNum == null) {
-                    
-                  } else {
                     double hundred = double.parse(text);
-                    setState(() {
-                      hundred = speed; 
-                    });
-                  }
+                    print('speed textbox value is $hundred, speed val is $speed');
+                    Provider.of<AudioManager>(context, listen: false).Speed(hundred);
                 },
-              ),
-              trailing: FilledButton.tonal(
-                onPressed: () {
-                  if (speed is double) {
-                    Provider.of<AudioManager>(context, listen: false).Speed(speed);
-                  } else {
-                    print('val is not double!');
-                  }
-                },
-                child: Text('Set'),
               ),
             ),
+            FilledButton.tonal(
+              onPressed: () {
+                Provider.of<AudioManager>(context, listen: false).Speed(1);
+              },
+              child: Text('Reset to Default'),
+            )
           ],
         ),
 
