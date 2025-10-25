@@ -28,13 +28,14 @@ class AudioManager with ChangeNotifier {
     if (isPaused == true) {
       isPaused = false;
       await player.play();
+      notifyListeners();
     } else if (isPaused == false) {
       isPaused = true;
       await player.pause();
+      notifyListeners();
     }
 
     print('bool has changed to $isPaused');
-    notifyListeners();
   }
 
   Future<void> Seek(int number) async {

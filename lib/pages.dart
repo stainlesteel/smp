@@ -27,6 +27,63 @@ class _MusicPageState extends State<MusicPage> {
     return _meta;
   }
 
+  void showSpeedDiag(BuildContext context) {
+    showModalBottomSheet(
+    context: context,
+    builder: (BuildContext context) {
+      final double sheetWidth = MediaQuery.of(context).size.width * 0.8;
+      final double speed = 0;
+      return Container(
+        padding: const EdgeInsets.all(8.0),
+        decoration: BoxDecoration(
+          color: Theme.of(context).colorScheme.onPrimary,
+          borderRadius: BorderRadius.all(
+            Radius.circular(20),
+          ),
+        ),
+        width: sheetWidth,
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: <Widget>[
+            Text('Set Audio Speed', style: getTextStyling(2, context)),
+            ListTile(
+              title: TextField(
+                decoration: InputDecoration(
+                  border: OutlineInputBorder(),
+                  hintText: 'Type a number',
+                ),
+                onChanged: (text) {
+                  bool isNum = double.tryParse(text) != null;
+                  if (isNum == null) {
+                    
+                  } else {
+                    double hundred = double.parse(text);
+                    setState(() {
+                      hundred = speed; 
+                    });
+                  }
+                },
+              ),
+              trailing: FilledButton.tonal(
+                onPressed: () {
+                  if (speed is double) {
+                    Provider.of<AudioManager>(context, listen: false).Speed(speed);
+                  } else {
+                    print('val is not double!');
+                  }
+                },
+                child: Text('Set'),
+              ),
+            ),
+          ],
+        ),
+
+      );
+
+    },
+    );
+  }
+
   @override
   void initState() {
     super.initState();
@@ -73,31 +130,35 @@ class _MusicPageState extends State<MusicPage> {
                 ),
               ),
               Row(
-                mainAxisSize: MainAxisSize.min,
-                mainAxisAlignment: MainAxisAlignment.center,
-                children: <Widget>[
-                  IconButton(
-                    onPressed: () {
-                      Provider.of<AudioManager>(context, listen: false).Vseek(Duration.zero);
-                    },
-                    icon: Icon(Icons.arrow_back)
-                  ),
-                  IconButton(
-                    onPressed: () {
-                      Provider.of<AudioManager>(context, listen: false).Playback();
-                    },
-                    icon: Icon(ama.player.playing ? Icons.music_note : Icons.pause),
-                  ),
-                  IconButton(
-                    onPressed: () {
-                      Provider.of<AudioManager>(context, listen: false).Vseek(ama.player.duration);
-                    },
-                    icon: Icon(Icons.arrow_right),
-                  ),
-
-                ],
+                 mainAxisSize: MainAxisSize.min,
+                 mainAxisAlignment: MainAxisAlignment.center,
+                 children: <Widget>[
+                   IconButton(
+                     onPressed: () {
+                       Provider.of<AudioManager>(context, listen: false).Vseek(Duration.zero);
+                     },
+                     icon: Icon(Icons.arrow_left)
+                   ),
+                   IconButton(
+                     onPressed: () {
+                       Provider.of<AudioManager>(context, listen: false).Playback();
+                     },
+                     icon: Icon(ama.isPaused ? Icons.music_note : Icons.pause),
+                   ),
+                   IconButton(
+                     onPressed: () {
+                       Provider.of<AudioManager>(context, listen: false).Vseek(ama.player.duration);
+                     },
+                     icon: Icon(Icons.arrow_right),
+                   ),
+                   IconButton(
+                     onPressed: () {
+                        showSpeedDiag(context);
+                     },
+                     icon: Icon(Icons.speed),
+                   )
+                 ],
               ),
-
             ]
           );
         } else {
