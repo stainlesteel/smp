@@ -6,6 +6,7 @@ import 'comps.dart';
 import 'package:file_picker/file_picker.dart';
 import 'package:provider/provider.dart';
 import 'package:gap/gap.dart';
+import 'package:audio_video_progress_bar/audio_video_progress_bar.dart';
 
 class MusicPage extends StatefulWidget {
 
@@ -107,6 +108,8 @@ class _MusicPageState extends State<MusicPage> {
       future: _metadata,
       builder: (BuildContext context, AsyncSnapshot<Metadata> snap) {
         final ama = context.watch<AudioManager>();
+        Duration pos = ama.player.position;
+        Duration? dur = ama.player.duration;
         if (snap.hasData) {
           return Column(
             mainAxisAlignment: MainAxisAlignment.center,
@@ -154,6 +157,33 @@ class _MusicPageState extends State<MusicPage> {
                    )
                  ],
               ),
+              SizedBox(
+                width: 350.0,
+                child: Row(
+                  mainAxisAlignment: MainAxisAlignment.center,
+                  children: <Widget>[
+                    Expanded(
+                      child: StreamBuilder<PositionData>(
+                        stream: ama.extraStream,
+                        builder: (context, snapshot) {
+                          final state = snapshot.data ?? PositionData(Duration.zero, Duration.zero, Duration.zero,);
+                          if (snapshot.data == null || snapshot.data!.total == Duration.zero) {
+                            return const LinearProgressIndicator(); // Show a loading indicator
+                          }
+                          return ProgressBar(
+                            progress: state.position,
+                            buffered: state.buffered,
+                            total: state.total,
+                            onSeek: (duration) {
+                              Provider.of<AudioManager>(context, listen: false).Vseek(duration);
+                            },
+                          );
+                        },
+                      ),
+                    ),
+                  ],
+                ),
+              )
             ]
           );
         } else {
@@ -162,8 +192,14 @@ class _MusicPageState extends State<MusicPage> {
       }
     );
 
+    final DateTime bussin = DateTime.now();
+
     return Scaffold(
-      appBar: AppBar(),
+      appBar: AppBar(
+        actions: [
+          Text('${bussin.hour}:${bussin.minute}')
+        ],
+      ),
       body: Center(
         child: page1, 
       )

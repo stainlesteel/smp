@@ -1,7 +1,20 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import 'package:just_audio/just_audio.dart';
+import 'package:rxdart/rxdart.dart';
 import 'dart:io';
+
+class PositionData {
+  final Duration position;
+  final Duration buffered;
+  final Duration total;
+
+  PositionData(
+    this.position,
+    this.buffered,
+    this.total,
+  );
+}
 
 class AudioManager with ChangeNotifier {
   final player = AudioPlayer();
@@ -57,6 +70,17 @@ class AudioManager with ChangeNotifier {
   Future<void> Stop() async {
     await player.stop();
   }
+
+  Stream<PositionData> get extraStream => Rx.combineLatest3<Duration, Duration, Duration?, PositionData>(
+    player.positionStream,
+    player.bufferedPositionStream,
+    player.durationStream,
+    (position, buffered, duration) => PositionData(
+      position,
+      buffered,
+      duration ?? Duration.zero,
+    ),
+  );
 
 }
 
