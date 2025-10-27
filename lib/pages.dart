@@ -10,7 +10,7 @@ import 'package:audio_video_progress_bar/audio_video_progress_bar.dart';
 
 class MusicPage extends StatefulWidget {
 
-  PlatformFile data;
+  var data;
 
   MusicPage({super.key, required this.data});
 
@@ -103,93 +103,114 @@ class _MusicPageState extends State<MusicPage> {
 
   @override
   Widget build(BuildContext context) {
+    final ama = context.watch<AudioManager>();
+    Duration pos = ama.player.position;
+    Duration? dur = ama.player.duration;
 
-    Widget page1 = FutureBuilder<Metadata>(
-      future: _metadata,
-      builder: (BuildContext context, AsyncSnapshot<Metadata> snap) {
-        final ama = context.watch<AudioManager>();
-        Duration pos = ama.player.position;
-        Duration? dur = ama.player.duration;
-        if (snap.hasData) {
-          return Column(
-            mainAxisAlignment: MainAxisAlignment.center,
-            children: <Widget>[
-              Text('${snap.data?.title }', style: getTextStyling(2, context)),
-              SingleChildScrollView(
-                scrollDirection: Axis.horizontal,
-                child: Row(
-                  mainAxisSize: MainAxisSize.min,
-                  mainAxisAlignment: MainAxisAlignment.center,
-                  children: [
-                    Text('${snap.data?.artist ?? 'Unknown artist'}', style: getTextStyling(3, context)),
-                    Text('  |  '),
-                    Text('${snap.data?.album ?? 'Unknown album'}', style: getTextStyling(3, context)),
-                  ],
-                ),
-              ),
-              Row(
-                 mainAxisSize: MainAxisSize.min,
-                 mainAxisAlignment: MainAxisAlignment.center,
-                 children: <Widget>[
-                   IconButton(
-                     onPressed: () {
-                       Provider.of<AudioManager>(context, listen: false).Vseek(Duration.zero);
-                     },
-                     icon: Icon(Icons.arrow_left)
-                   ),
-                   IconButton(
-                     onPressed: () {
-                       Provider.of<AudioManager>(context, listen: false).Playback();
-                     },
-                     icon: Icon(ama.isPaused ? Icons.music_note : Icons.pause),
-                   ),
-                   IconButton(
-                     onPressed: () {
-                       Provider.of<AudioManager>(context, listen: false).Vseek(ama.player.duration);
-                     },
-                     icon: Icon(Icons.arrow_right),
-                   ),
-                   IconButton(
-                     onPressed: () {
-                        showSpeedDiag(context);
-                     },
-                     icon: Icon(Icons.speed),
-                   )
-                 ],
-              ),
-              SizedBox(
-                width: 350.0,
-                child: Row(
+    Widget page1 = Column(
+      mainAxisAlignment: MainAxisAlignment.center,
+      children: [
+          FutureBuilder<Metadata>(
+            future: _metadata,
+            builder: (BuildContext context, AsyncSnapshot<Metadata> snap) {
+              if (snap.hasData) {
+                return Column(
                   mainAxisAlignment: MainAxisAlignment.center,
                   children: <Widget>[
-                    Expanded(
-                      child: StreamBuilder<PositionData>(
-                        stream: ama.extraStream,
-                        builder: (context, snapshot) {
-                          final state = snapshot.data ?? PositionData(Duration.zero, Duration.zero, Duration.zero,);
-                          if (snapshot.data == null || snapshot.data!.total == Duration.zero) {
-                            return const LinearProgressIndicator(); // Show a loading indicator
-                          }
-                          return ProgressBar(
-                            progress: state.position,
-                            buffered: state.buffered,
-                            total: state.total,
-                            onSeek: (duration) {
-                              Provider.of<AudioManager>(context, listen: false).Vseek(duration);
-                            },
-                          );
-                        },
+                    Text('${snap.data?.title }', style: getTextStyling(2, context)),
+                    SingleChildScrollView(
+                      scrollDirection: Axis.horizontal,
+                      child: Row(
+                        mainAxisSize: MainAxisSize.min,
+                        mainAxisAlignment: MainAxisAlignment.center,
+                        children: [
+                          Text('${snap.data?.artist ?? 'Unknown artist'}', style: getTextStyling(3, context)),
+                          Text('  |  '),
+                          Text('${snap.data?.album ?? 'Unknown album'}', style: getTextStyling(3, context)),
+                        ],
                       ),
                     ),
-                  ],
+                  ]
+                  );
+                } else {
+                    return const CircularProgressIndicator();
+                  }
+                }
+              ), // since we need metadata data only in this area, the rest of the ui code doesn't need a FutureBuilder
+          Row(
+             mainAxisSize: MainAxisSize.min,
+             mainAxisAlignment: MainAxisAlignment.center,
+             children: <Widget>[
+               IconButton(
+                 onPressed: () {
+                   Provider.of<AudioManager>(context, listen: false).Vseek(Duration.zero);
+                 },
+                 icon: Icon(Icons.arrow_left)
+               ),
+               IconButton(
+                 onPressed: () {
+                   Provider.of<AudioManager>(context, listen: false).Playback();
+                 },
+                 icon: Icon(ama.isPaused ? Icons.music_note : Icons.pause),
+               ),
+               IconButton(
+                 onPressed: () {
+                   Provider.of<AudioManager>(context, listen: false).Vseek(ama.player.duration);
+                 },
+                 icon: Icon(Icons.arrow_right),
+               ),
+               IconButton(
+                 onPressed: () {
+                    showSpeedDiag(context);
+                 },
+                 icon: Icon(Icons.speed),
+               ),
+               IconButton(
+                onPressed: () async {
+                  Provider.of<AudioManager>(context, listen: false).Loop();
+                  var mango = ama.lmode;
+                  ScaffoldMessenger.of(context).showSnackBar(
+                    SnackBar(
+                      content: Text('Loop mode set to $mango'),
+                      action: SnackBarAction(
+                        label: 'Ok',
+                        onPressed: () {},
+                      ), 
+                    ),
+                  );
+                },
+                icon: Icon(ama.loopIcon), 
+               )
+             ],
+          ),
+          SizedBox(
+            width: 350.0,
+            child: Row(
+              mainAxisAlignment: MainAxisAlignment.center,
+              children: <Widget>[
+                Expanded(
+                  child: StreamBuilder<PositionData>(
+                    stream: ama.extraStream,
+                    builder: (context, snapshot) {
+                      final state = snapshot.data ?? PositionData(Duration.zero, Duration.zero, Duration.zero,);
+                      if (snapshot.data == null || snapshot.data!.total == Duration.zero) {
+                        return const LinearProgressIndicator(); // Show a loading indicator
+                      }
+                      return ProgressBar(
+                        progress: state.position,
+                        buffered: state.buffered,
+                        total: state.total,
+                        onSeek: (duration) {
+                          Provider.of<AudioManager>(context, listen: false).Vseek(duration);
+                        },
+                      );
+                    },
+                  ),
                 ),
-              )
-            ]
-          );
-        } else {
-          return const CircularProgressIndicator();
-        }
-      }
+              ],
+            ),
+          ),
+        ]
     );
 
     final DateTime bussin = DateTime.now();
@@ -197,7 +218,11 @@ class _MusicPageState extends State<MusicPage> {
     return Scaffold(
       appBar: AppBar(
         actions: [
-          Text('${bussin.hour}:${bussin.minute}')
+          Padding(
+            padding: EdgeInsets.all(10.0),
+            child: Text('${bussin.hour}:${bussin.minute}')
+          ),
+
         ],
       ),
       body: Center(

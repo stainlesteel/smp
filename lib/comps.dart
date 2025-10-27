@@ -18,7 +18,9 @@ class PositionData {
 
 class AudioManager with ChangeNotifier {
   final player = AudioPlayer();
-  late bool isPaused = player.playing;
+  late bool isPaused = player.playing; // track if player is paused
+  LoopMode lmode = LoopMode.off;
+  IconData loopIcon = Icons.loop;
 
   Future<void> setPath(String path, int index) async {
     if (index == 0) {
@@ -69,6 +71,24 @@ class AudioManager with ChangeNotifier {
 
   Future<void> Stop() async {
     await player.stop();
+  }
+
+  Future<void> Loop() async {
+    if (lmode == LoopMode.off) {
+      lmode = LoopMode.one;
+      loopIcon = Icons.repeat_one;
+      await player.setLoopMode(LoopMode.one);
+    } else if (lmode == LoopMode.one) {
+      lmode = LoopMode.all;
+      loopIcon = Icons.loop;
+      await player.setLoopMode(LoopMode.all);
+    } else if (lmode == LoopMode.all) {
+      lmode = LoopMode.off;
+      loopIcon = Icons.loop;
+      await player.setLoopMode(LoopMode.off);
+    }
+    notifyListeners();
+    print('loopmode changed to $lmode');
   }
 
   Stream<PositionData> get extraStream => Rx.combineLatest3<Duration, Duration, Duration?, PositionData>(
