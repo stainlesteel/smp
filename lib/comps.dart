@@ -2,7 +2,11 @@ import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import 'package:just_audio/just_audio.dart';
 import 'package:rxdart/rxdart.dart';
+import 'package:gap/gap.dart';
 import 'dart:io';
+import 'package:metadata_god/metadata_god.dart';
+import 'dart:ui' as ui;
+import 'dart:typed_data';
 
 class PositionData {
   final Duration position;
@@ -118,6 +122,17 @@ TextStyle getTextStyling(int index, BuildContext context) {
   }
 }
 
+
+Widget AvAlert(String title, String cons, List<Widget> mustard) {
+  Widget alert = AlertDialog(
+    title: Text(title),
+    content: Text(cons),
+    actions: mustard,
+  );
+
+  return alert;
+}
+
 Widget Alert(String title, String cons) {
   Widget alert = AlertDialog(
     title: Text(title),
@@ -132,4 +147,27 @@ Widget Alert(String title, String cons) {
   );
 
   return alert;
+}
+void showSheet({required BuildContext context, required List<Widget> children}) {
+    showModalBottomSheet(
+    context: context,
+    builder: (BuildContext context) {
+      final double sheetWidth = MediaQuery.of(context).size.width * 0.8;
+      return Container(
+          padding: EdgeInsets.all(5.0),
+          height: double.infinity,
+          decoration: BoxDecoration(
+            color: Theme.of(context).colorScheme.onPrimary,
+            borderRadius: BorderRadius.all(
+              Radius.circular(20),
+            ),
+          ),
+          width: sheetWidth,
+          child: Column(
+              mainAxisAlignment: MainAxisAlignment.center,
+              children: children,        
+            ) 
+        );
+    },
+    );
 }

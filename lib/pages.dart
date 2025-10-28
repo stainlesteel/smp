@@ -29,56 +29,6 @@ class _MusicPageState extends State<MusicPage> {
     return _meta;
   }
 
-  void showSpeedDiag(BuildContext context) {
-    showModalBottomSheet(
-    context: context,
-    builder: (BuildContext context) {
-      final double sheetWidth = MediaQuery.of(context).size.width * 0.8;
-      final double speed = 0;
-      return Container(
-        padding: const EdgeInsets.all(8.0),
-        decoration: BoxDecoration(
-          color: Theme.of(context).colorScheme.onPrimary,
-          borderRadius: BorderRadius.all(
-            Radius.circular(20),
-          ),
-        ),
-        width: sheetWidth,
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          mainAxisAlignment: MainAxisAlignment.center,
-          children: <Widget>[
-            Text('Set Audio Speed', style: getTextStyling(2, context)),
-            Gap(10),
-            Text('Numbers below 0.25, above 4, and 0 are not allowed.'),
-            Gap(10),
-            ListTile(
-              title: TextField(
-                decoration: InputDecoration(
-                  border: OutlineInputBorder(),
-                  hintText: 'Type a number',
-                ),
-                onChanged: (text) {
-                    double hundred = double.parse(text);
-                    print('speed textbox value is $hundred, speed val is $speed');
-                    Provider.of<AudioManager>(context, listen: false).Speed(hundred);
-                },
-              ),
-            ),
-            FilledButton.tonal(
-              onPressed: () {
-                Provider.of<AudioManager>(context, listen: false).Speed(1);
-              },
-              child: Text('Reset to Default'),
-            )
-          ],
-        ),
-
-      );
-
-    },
-    );
-  }
 
   @override
   void initState() {
@@ -161,7 +111,35 @@ class _MusicPageState extends State<MusicPage> {
                ),
                IconButton(
                  onPressed: () {
-                    showSpeedDiag(context);
+                    double speed = 0;
+                    showSheet(
+                      context: context,
+                      children: <Widget>[
+                        Text('Set Audio Speed', style: getTextStyling(2, context)),
+                        Gap(10),
+                        Text('Numbers below 0.25, above 4, and 0 are not allowed.'),
+                        Gap(10),
+                        ListTile(
+                          title: TextField(
+                            decoration: InputDecoration(
+                              border: OutlineInputBorder(),
+                              hintText: 'Type a number',
+                            ),
+                            onChanged: (text) {
+                                double hundred = double.parse(text);
+                                print('speed textbox value is $hundred, speed val is $speed');
+                                Provider.of<AudioManager>(context, listen: false).Speed(hundred);
+                            },
+                          ),
+                        ),
+                        FilledButton.tonal(
+                          onPressed: () {
+                            Provider.of<AudioManager>(context, listen: false).Speed(1);
+                          },
+                          child: Text('Reset to Default'),
+                        )
+                      ],
+                    );
                  },
                  icon: Icon(Icons.speed),
                ),
@@ -210,6 +188,55 @@ class _MusicPageState extends State<MusicPage> {
               ],
             ),
           ),
+          Gap(20),
+          FutureBuilder<Metadata>(
+            future: _metadata,
+            builder: (BuildContext context, AsyncSnapshot<Metadata> snap) {
+              if (snap.hasData) {
+                return Column(
+                  mainAxisAlignment: MainAxisAlignment.center,
+                  children: <Widget>[
+                      FilledButton.tonal(
+                        onPressed: () async {
+                          Widget img = Icon(Icons.music_note, size: 100);
+
+                          try {
+                            if (snap.data!.picture!.data != null) {
+                              img = Image.memory(snap.data!.picture!.data);
+                            }
+                          } catch (e) {
+
+                          } // TODO: convert sheet to dialog
+                          AvAlert(
+                            ,
+                            : <Widget>[
+                              Text('Music Info', style: getTextStyling(2, context)),
+                              Gap(20),
+                              SingleChildScrollView(
+                                child: Column(
+                                  mainAxisAlignment: MainAxisAlignment.center,
+                                  children: <Widget>[
+                                    img,
+                                    Text('Title: ${snap.data?.title ?? 'Not Found'}', style: getTextStyling(3, context)),
+                                    Text('Artist: ${snap.data?.artist ?? 'Not Found'}', style: getTextStyling(3, context)),
+                                    Text('Album: ${snap.data?.album ?? 'Not Found'}', style: getTextStyling(3, context)),
+                                    Text('Genre: ${snap.data?.genre ?? 'Not Found'}', style: getTextStyling(3, context)),
+                                    Text('Year: ${snap.data?.year ?? 'Not Found'}', style: getTextStyling(3, context)),
+                                  ],
+                                ),
+                              ),
+                            ], 
+                          );
+                        },
+                        child: Text('More Info')
+                      ),
+                    ]
+                  );
+                } else {
+                    return const CircularProgressIndicator();
+                  }
+                }
+              ),         
         ]
     );
 
