@@ -19,7 +19,6 @@ class MusicPage extends StatefulWidget {
 }
 
 class _MusicPageState extends State<MusicPage> {
-// TODO: fix broken button (or broken bool)
 
   late Future<Metadata> _metadata;
 
@@ -198,34 +197,11 @@ class _MusicPageState extends State<MusicPage> {
                   children: <Widget>[
                       FilledButton.tonal(
                         onPressed: () async {
-                          Widget img = Icon(Icons.music_note, size: 100);
-
-                          try {
-                            if (snap.data!.picture!.data != null) {
-                              img = Image.memory(snap.data!.picture!.data);
-                            }
-                          } catch (e) {
-
-                          } // TODO: convert sheet to dialog
-                          AvAlert(
-                            ,
-                            : <Widget>[
-                              Text('Music Info', style: getTextStyling(2, context)),
-                              Gap(20),
-                              SingleChildScrollView(
-                                child: Column(
-                                  mainAxisAlignment: MainAxisAlignment.center,
-                                  children: <Widget>[
-                                    img,
-                                    Text('Title: ${snap.data?.title ?? 'Not Found'}', style: getTextStyling(3, context)),
-                                    Text('Artist: ${snap.data?.artist ?? 'Not Found'}', style: getTextStyling(3, context)),
-                                    Text('Album: ${snap.data?.album ?? 'Not Found'}', style: getTextStyling(3, context)),
-                                    Text('Genre: ${snap.data?.genre ?? 'Not Found'}', style: getTextStyling(3, context)),
-                                    Text('Year: ${snap.data?.year ?? 'Not Found'}', style: getTextStyling(3, context)),
-                                  ],
-                                ),
-                              ),
-                            ], 
+                          final reso = await Navigator.push(
+                            context,
+                            MaterialPageRoute(
+                              builder: (context) => about_music(context, snap),
+                            ),
                           );
                         },
                         child: Text('More Info')
@@ -240,14 +216,12 @@ class _MusicPageState extends State<MusicPage> {
         ]
     );
 
-    final DateTime bussin = DateTime.now();
-
     return Scaffold(
       appBar: AppBar(
         actions: [
           Padding(
             padding: EdgeInsets.all(10.0),
-            child: Text('${bussin.hour}:${bussin.minute}')
+            child: time_stream(context),
           ),
 
         ],
@@ -257,4 +231,54 @@ class _MusicPageState extends State<MusicPage> {
       )
     );
   }
+}
+
+Widget about_music(context, snap) {
+    final DateTime bussin = DateTime.now();
+
+    Widget img = Icon(Icons.music_note, size: 100);
+
+    try {
+      if (snap.data!.picture!.data != null) {
+        img = Image.memory(snap.data!.picture!.data);
+      }
+    } catch (e) {
+
+    }
+
+    Widget page = Column(
+      mainAxisAlignment: MainAxisAlignment.center,
+      children: <Widget>[
+        Text('Music Info', style: getTextStyling(2, context)),
+        Gap(20),
+        SingleChildScrollView(
+          child: Column(
+            mainAxisAlignment: MainAxisAlignment.center,
+            children: <Widget>[
+              img,
+              Text('Title: ${snap.data?.title ?? 'Not Found'}', style: getTextStyling(3, context)),
+              Text('Artist: ${snap.data?.artist ?? 'Not Found'}', style: getTextStyling(3, context)),
+              Text('Album: ${snap.data?.album ?? 'Not Found'}', style: getTextStyling(3, context)),
+              Text('Genre: ${snap.data?.genre ?? 'Not Found'}', style: getTextStyling(3, context)),
+              Text('Year: ${snap.data?.year ?? 'Not Found'}', style: getTextStyling(3, context)),
+            ],
+          ),
+        ),
+      ], 
+    );
+
+    return Scaffold(
+      appBar: AppBar(
+        actions: [
+          Padding(
+            padding: EdgeInsets.all(10.0),
+            child: time_stream(context),
+          ),
+        ],
+      ),
+      body: Center(
+        child: page, 
+      )
+    );
+
 }

@@ -65,6 +65,43 @@ class _MyHomePageState extends State<MyHomePage> {
       return null;
     }
   }
+// TODO: finish this function
+  Future<void> getUrl(BuildContext context) {
+    final _key = GlobalKey<FormState>();
+
+    List<Widget> _page = [
+      Form(
+        key: _key,
+        child: Column(
+          children: <Widget>[
+            TextFormField(
+              validator: (value) {
+                if (value == null || value.isEmpty) {
+                  return 'Cant use this!';
+                } else {
+                  return value;
+                };
+              },
+            ),
+
+          ],
+        ),
+      ),
+    ]; 
+
+    return showDialog(
+      context: context,
+      builder: (BuildContext context) {
+        return AvAlert(
+          'Add Url',
+          'Please.',
+          <Widget>[
+            Text('dd'),
+          ],
+        );
+      }
+    );
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -101,7 +138,9 @@ class _MyHomePageState extends State<MyHomePage> {
               ),
               Gap(10),
               FilledButton.tonal(
-                onPressed: () {},
+                onPressed:() {
+                  getUrl(context);
+                },
                 child: Text('Continue with URL'),
               ),
             ],

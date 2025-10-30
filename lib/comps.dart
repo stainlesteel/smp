@@ -122,6 +122,15 @@ TextStyle getTextStyling(int index, BuildContext context) {
   }
 }
 
+Widget time_stream(context) {
+  return StreamBuilder(
+    stream: Stream.periodic(const Duration(seconds: 1)),
+    builder: (context, snapshot) {
+      DateTime bussin = DateTime.now();
+      return Text('${bussin.hour}:${bussin.minute}');
+    }
+  );
+}
 
 Widget AvAlert(String title, String cons, List<Widget> mustard) {
   Widget alert = AlertDialog(
@@ -152,10 +161,9 @@ void showSheet({required BuildContext context, required List<Widget> children}) 
     showModalBottomSheet(
     context: context,
     builder: (BuildContext context) {
-      final double sheetWidth = MediaQuery.of(context).size.width * 0.8;
+      final double sheetWidth = MediaQuery.of(context).size.width * 0.7;
       return Container(
           padding: EdgeInsets.all(5.0),
-          height: double.infinity,
           decoration: BoxDecoration(
             color: Theme.of(context).colorScheme.onPrimary,
             borderRadius: BorderRadius.all(
