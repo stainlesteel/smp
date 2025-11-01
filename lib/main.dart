@@ -42,6 +42,9 @@ class MyHomePage extends StatefulWidget {
 }
 
 class _MyHomePageState extends State<MyHomePage> {
+  void initState() {
+    super.initState();
+  }
 
   Future<PlatformFile?> runFile(BuildContext context) async {
 
@@ -66,41 +69,44 @@ class _MyHomePageState extends State<MyHomePage> {
     }
   }
 // TODO: finish this function
-  Future<void> getUrl(BuildContext context) {
+  List<Widget> getUrlWidgets(BuildContext context) {
     final _key = GlobalKey<FormState>();
+    TextEditingController fieldConts = TextEditingController();
 
     List<Widget> _page = [
-      Form(
-        key: _key,
-        child: Column(
-          children: <Widget>[
-            TextFormField(
-              validator: (value) {
-                if (value == null || value.isEmpty) {
-                  return 'Cant use this!';
-                } else {
-                  return value;
-                };
-              },
+      Column(
+        mainAxisAlignment: MainAxisAlignment.center,
+        children: <Widget>[
+          Form(
+            key: _key,
+            child: Column(
+              children: <Widget>[
+                TextFormField(
+                  validator: (value) {
+                    if (value == null || value.isEmpty) {
+                      return 'Cant use this!';
+                    }
+                    return null;
+                  },
+                  controller: fieldConts,
+                ),
+              ],
             ),
-
-          ],
-        ),
+          ),
+          TextButton(
+            onPressed: () {
+              if (_key.currentState!.validate()) {
+                Navigator.pop(context, '${fieldConts.text}');
+              }
+            },
+            child: Text('Go!'),
+          ),
+        ],
       ),
     ]; 
 
-    return showDialog(
-      context: context,
-      builder: (BuildContext context) {
-        return AvAlert(
-          'Add Url',
-          'Please.',
-          <Widget>[
-            Text('dd'),
-          ],
-        );
-      }
-    );
+    return _page;
+
   }
 
   @override
@@ -138,8 +144,40 @@ class _MyHomePageState extends State<MyHomePage> {
               ),
               Gap(10),
               FilledButton.tonal(
-                onPressed:() {
-                  getUrl(context);
+                onPressed: () async {
+                  List<Widget> _page = getUrlWidgets(context);
+                  
+                  String? url = await showDialog(
+                    context: context,
+                    builder: (BuildContext context) {
+                      return AvAlert(
+                        'Add Url',
+                        'Please.',
+                        _page,
+                      );
+                    }
+                  );
+                  if (url != null) {
+                    final reso = await Navigator.push(
+                      context,
+                      MaterialPageRoute(
+                        builder: (context) => MusicPage(data: url),
+                      ),
+                    );
+                    Provider.of<AudioManager>(context, listen: false).Playback();
+                    Provider.of<AudioManager>(context, listen: false).Stop();
+                    if (reso is Exception || reso is Error) {
+                      ScaffoldMessenger.of(context).showSnackBar(
+                        SnackBar(
+                          content: Text('Error: ${reso.message}'),
+                          action: SnackBarAction(
+                            label: 'Ok',
+                            onPressed: () {},
+                          ), 
+                        ),
+                      );
+                    }
+                  } 
                 },
                 child: Text('Continue with URL'),
               ),

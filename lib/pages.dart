@@ -10,7 +10,7 @@ import 'package:audio_video_progress_bar/audio_video_progress_bar.dart';
 
 class MusicPage extends StatefulWidget {
 
-  var data;
+  dynamic data;
 
   MusicPage({super.key, required this.data});
 
@@ -20,24 +20,32 @@ class MusicPage extends StatefulWidget {
 
 class _MusicPageState extends State<MusicPage> {
 
-  late Future<Metadata> _metadata;
+  late Future<Metadata?> _metadata;
 
-  Future<Metadata> get_metadata() async {
-    Metadata _meta = await MetadataGod.readMetadata(file: "${widget.data.path}");
-    print('${_meta?.title}');
-    return _meta;
+  Future<Metadata?> get_metadata() async {
+      Metadata? _meta = await MetadataGod.readMetadata(file: "${widget.data.path}");
+      print('${_meta?.title}');
+      return _meta;
   }
 
 
   @override
   void initState() {
     super.initState();
-    String fpath = widget.data.path!;
     _metadata = get_metadata();
+    audio_setup();
+  }
+
+  Future<void> audio_setup() async {
     if (widget.data is PlatformFile) {
+      String fpath = widget.data.path!;
       Provider.of<AudioManager>(context, listen: false).setPath(fpath, 1);
     } else {
-      Provider.of<AudioManager>(context, listen: false).setPath(fpath, 0);
+      try {
+        await Provider.of<AudioManager>(context, listen: false).setPath(widget.data, 0);
+      } catch (e) {
+        Navigator.pop(context, e);
+      }
     }
     Provider.of<AudioManager>(context, listen: false).Play();
   }
@@ -47,7 +55,6 @@ class _MusicPageState extends State<MusicPage> {
     super.dispose();
   }
   
-  Metadata? mdata;
   String? mustard;
 
   @override
@@ -59,14 +66,14 @@ class _MusicPageState extends State<MusicPage> {
     Widget page1 = Column(
       mainAxisAlignment: MainAxisAlignment.center,
       children: [
-          FutureBuilder<Metadata>(
+          FutureBuilder<Metadata?>(
             future: _metadata,
-            builder: (BuildContext context, AsyncSnapshot<Metadata> snap) {
-              if (snap.hasData) {
+            builder: (BuildContext context, AsyncSnapshot<Metadata?> snap) {
+              if (snap.hasData || snap.hasError) {
                 return Column(
                   mainAxisAlignment: MainAxisAlignment.center,
                   children: <Widget>[
-                    Text('${snap.data?.title }', style: getTextStyling(2, context)),
+                    Text('${snap.data?.title ?? 'Title Unavailable'}', style: getTextStyling(2, context)),
                     SingleChildScrollView(
                       scrollDirection: Axis.horizontal,
                       child: Row(
@@ -188,9 +195,9 @@ class _MusicPageState extends State<MusicPage> {
             ),
           ),
           Gap(20),
-          FutureBuilder<Metadata>(
+          FutureBuilder<Metadata?>(
             future: _metadata,
-            builder: (BuildContext context, AsyncSnapshot<Metadata> snap) {
+            builder: (BuildContext context, AsyncSnapshot<Metadata?> snap) {
               if (snap.hasData) {
                 return Column(
                   mainAxisAlignment: MainAxisAlignment.center,
@@ -208,6 +215,8 @@ class _MusicPageState extends State<MusicPage> {
                       ),
                     ]
                   );
+                } else if (snap.hasError) {
+                  return Text('');
                 } else {
                     return const CircularProgressIndicator();
                   }

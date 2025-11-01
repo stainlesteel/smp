@@ -127,7 +127,7 @@ Widget time_stream(context) {
     stream: Stream.periodic(const Duration(seconds: 1)),
     builder: (context, snapshot) {
       DateTime bussin = DateTime.now();
-      return Text('${bussin.hour}:${bussin.minute}');
+      return Text('${bussin.hour - 12}:${bussin.minute}');
     }
   );
 }
