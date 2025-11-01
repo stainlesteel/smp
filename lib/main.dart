@@ -1,10 +1,12 @@
 import 'package:flutter/material.dart';
+import 'dart:io';
 import 'comps.dart';
 import 'package:gap/gap.dart';
 import 'package:file_picker/file_picker.dart';
 import 'pages.dart';
 import 'package:metadata_god/metadata_god.dart';
 import 'package:provider/provider.dart';
+import 'package:mime/mime.dart';
 
 final GlobalKey<NavigatorState> navkey = GlobalKey<NavigatorState>();
 
@@ -68,7 +70,53 @@ class _MyHomePageState extends State<MyHomePage> {
       return null;
     }
   }
-// TODO: finish this function
+
+  Future<List<String>> getFolderPaths(String path) async {
+    final dirc = Directory(path);
+    final List<String> paths = [];
+    
+    final fileext = ['.mp3', '.wav', '.flac', '.ogg', '.m4a', '.aac', '.wma'];
+
+    if (await dirc.exists()) {
+      final conts = dirc.list(recursive: true, followLinks: false);
+      print('got folder list');
+
+      await for (final entity in conts) {
+        final path = entity.path.toLowerCase();
+        final ext = path.split('/').last;
+
+        if (fileext.any((ext) => ext.endsWith(ext))) {
+          paths.add(entity.path);
+        }
+      }
+    }
+    print('$paths');
+    print('done with looking inside folder');
+    return paths;
+  }
+
+  Future<List<String>?> getFolder(BuildContext context) async {
+    print('asking for folder!');
+    String? dir = await FilePicker.platform.getDirectoryPath(dialogTitle: 'Select Music Folder',);
+
+    if (dir == null) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text('User denied folder selection.'),
+          action: SnackBarAction(
+            label: 'Ok',
+            onPressed: () {},
+          ), 
+        ),
+      );
+      return null;
+    } else {
+      print('getting file paths from folder.');
+      final List<String> folder = await getFolderPaths(dir); 
+      return folder;
+    }
+  }
+
   List<Widget> getUrlWidgets(BuildContext context) {
     final _key = GlobalKey<FormState>();
     TextEditingController fieldConts = TextEditingController();
@@ -106,7 +154,6 @@ class _MyHomePageState extends State<MyHomePage> {
     ]; 
 
     return _page;
-
   }
 
   @override
@@ -138,7 +185,7 @@ class _MyHomePageState extends State<MyHomePage> {
                         }
                       }
                     },
-                    child: Text('Continue with File'),
+                    child: Text('One Song (from File)'),
                   );
                 },
               ),
@@ -152,7 +199,7 @@ class _MyHomePageState extends State<MyHomePage> {
                     builder: (BuildContext context) {
                       return AvAlert(
                         'Add Url',
-                        'Please.',
+                        'Music metadata is not available when playing from a URL.',
                         _page,
                       );
                     }
@@ -179,7 +226,14 @@ class _MyHomePageState extends State<MyHomePage> {
                     }
                   } 
                 },
-                child: Text('Continue with URL'),
+                child: Text('One Song (from URL)'),
+              ),
+              FilledButton.tonal(
+                onPressed: () async {
+                  final List<String>? folderPaths = await getFolder(context);
+                  print('$folderPaths');
+                },
+                child: Text('Playlist (from Folder)')
               ),
             ],
           ),
