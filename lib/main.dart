@@ -6,7 +6,6 @@ import 'package:file_picker/file_picker.dart';
 import 'pages.dart';
 import 'package:metadata_god/metadata_god.dart';
 import 'package:provider/provider.dart';
-import 'package:mime/mime.dart';
 
 final GlobalKey<NavigatorState> navkey = GlobalKey<NavigatorState>();
 
@@ -48,7 +47,7 @@ class _MyHomePageState extends State<MyHomePage> {
     super.initState();
   }
 
-  Future<PlatformFile?> runFile(BuildContext context) async {
+  Future<PlatformFile?> oneSong(context) async {
 
     FilePickerResult? reso = await FilePicker.platform.pickFiles(
       allowMultiple: false,
@@ -71,38 +70,16 @@ class _MyHomePageState extends State<MyHomePage> {
     }
   }
 
-  Future<List<String>> getFolderPaths(String path) async {
-    final dirc = Directory(path);
-    final List<String> paths = [];
-    
-    final fileext = ['.mp3', '.wav', '.flac', '.ogg', '.m4a', '.aac', '.wma'];
+  Future<List<File>?> getMultipleSongs(BuildContext context) async {
+    FilePickerResult? reso = await FilePicker.platform.pickFiles(
+      allowMultiple: true,
+      type: FileType.audio,
+    );
 
-    if (await dirc.exists()) {
-      final conts = dirc.list(recursive: true, followLinks: false);
-      print('got folder list');
-
-      await for (final entity in conts) {
-        final path = entity.path.toLowerCase();
-        final ext = path.split('/').last;
-
-        if (fileext.any((ext) => ext.endsWith(ext))) {
-          paths.add(entity.path);
-        }
-      }
-    }
-    print('$paths');
-    print('done with looking inside folder');
-    return paths;
-  }
-
-  Future<List<String>?> getFolder(BuildContext context) async {
-    print('asking for folder!');
-    String? dir = await FilePicker.platform.getDirectoryPath(dialogTitle: 'Select Music Folder',);
-
-    if (dir == null) {
+    if (reso == null) {
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
-          content: Text('User denied folder selection.'),
+          content: Text('User denied file selection.'),
           action: SnackBarAction(
             label: 'Ok',
             onPressed: () {},
@@ -111,9 +88,8 @@ class _MyHomePageState extends State<MyHomePage> {
       );
       return null;
     } else {
-      print('getting file paths from folder.');
-      final List<String> folder = await getFolderPaths(dir); 
-      return folder;
+      List<File> files  = reso.paths.map((path) => File(path!)).toList();
+      return files;
     }
   }
 
@@ -169,7 +145,7 @@ class _MyHomePageState extends State<MyHomePage> {
                 builder: (BuildContext context) {
                   return FilledButton.tonal(
                     onPressed: () async {
-                      var file = await runFile(context);
+                      var file = await oneSong(context);
                       if (file == null) {
                         // do nothing
                       } else {
@@ -228,12 +204,26 @@ class _MyHomePageState extends State<MyHomePage> {
                 },
                 child: Text('One Song (from URL)'),
               ),
+              Gap(10),
               FilledButton.tonal(
                 onPressed: () async {
-                  final List<String>? folderPaths = await getFolder(context);
-                  print('$folderPaths');
+                  final pathList = await getMultipleSongs(context);
+                  if (pathList == null) {
+                    // do nothing
+                  } else {
+                    final reso = await Navigator.push(
+                      context,
+                      MaterialPageRoute(
+                        builder: (context) => PlaylistPage(data: pathList),
+                      ),
+                    );
+                    if (reso == null) {
+                      Provider.of<AudioManager>(context, listen: false).Playback();
+                      Provider.of<AudioManager>(context, listen: false).Stop();
+                    }
+                  }
                 },
-                child: Text('Playlist (from Folder)')
+                child: Text('Playlist (manual selection)')
               ),
             ],
           ),

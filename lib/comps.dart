@@ -27,6 +27,7 @@ class AudioManager with ChangeNotifier {
   late bool isPaused = player.playing; // track if player is paused
   LoopMode lmode = LoopMode.off;
   IconData loopIcon = Icons.loop;
+  int songIndex = 0;
 
   Future<void> setPath(String path, int index) async {
     if (index == 0) {
@@ -35,6 +36,14 @@ class AudioManager with ChangeNotifier {
       final file = File(path);
       await player.setAudioSource(AudioSource.file(file.path));
     }
+  }
+
+  Future setPlaylist(AudioSource pathsList) async {
+    await player.setAudioSource(
+      pathsList,
+      initialIndex: 0,
+      initialPosition: Duration.zero,
+    );
   }
 
   Future<void> Play() async {
@@ -204,7 +213,7 @@ Widget ProgBar(dynamic ama) {
          );
 }
 
-Widget ButtonRow(dynamic ama, BuildContext context) {
+Widget MainButtons(dynamic ama, BuildContext context) {
   return Row(
              mainAxisSize: MainAxisSize.min,
              mainAxisAlignment: MainAxisAlignment.center,
@@ -227,58 +236,64 @@ Widget ButtonRow(dynamic ama, BuildContext context) {
                  },
                  icon: Icon(Icons.arrow_right),
                ),
-               IconButton(
-                 onPressed: () {
-                    double speed = 0;
-                    showSheet(
-                      context: context,
-                      children: <Widget>[
-                        Text('Set Audio Speed', style: getTextStyling(2, context)),
-                        Gap(10),
-                        Text('Numbers below 0.25, above 4, and 0 are not allowed.'),
-                        Gap(10),
-                        ListTile(
-                          title: TextField(
-                            decoration: InputDecoration(
-                              border: OutlineInputBorder(),
-                              hintText: 'Type a number',
-                            ),
-                            onChanged: (text) {
-                                double hundred = double.parse(text);
-                                print('speed textbox value is $hundred, speed val is $speed');
-                                Provider.of<AudioManager>(context, listen: false).Speed(hundred);
-                            },
-                          ),
-                        ),
-                        FilledButton.tonal(
-                          onPressed: () {
-                            Provider.of<AudioManager>(context, listen: false).Speed(1);
-                          },
-                          child: Text('Reset to Default'),
-                        )
-                      ],
-                    );
-                 },
-                 icon: Icon(Icons.speed),
-               ),
-               IconButton(
-                onPressed: () async {
-                  Provider.of<AudioManager>(context, listen: false).Loop();
-                  var mango = ama.lmode;
-                  ScaffoldMessenger.of(context).showSnackBar(
-                    SnackBar(
-                      content: Text('Loop mode set to $mango'),
-                      action: SnackBarAction(
-                        label: 'Ok',
-                        onPressed: () {},
-                      ), 
-                    ),
-                  );
-                },
-                icon: Icon(ama.loopIcon), 
-               )
              ],
           );
+}
+
+Widget speedButton(dynamic ama, BuildContext context) {
+   return IconButton(
+          onPressed: () {
+             double speed = 0;
+             showSheet(
+               context: context,
+               children: <Widget>[
+                 Text('Set Audio Speed', style: getTextStyling(2, context)),
+                 Gap(10),
+                 Text('Numbers below 0.25, above 4, and 0 are not allowed.'),
+                 Gap(10),
+                 ListTile(
+                   title: TextField(
+                     decoration: InputDecoration(
+                       border: OutlineInputBorder(),
+                       hintText: 'Type a number',
+                     ),
+                     onChanged: (text) {
+                         double hundred = double.parse(text);
+                         print('speed textbox value is $hundred, speed val is $speed');
+                         Provider.of<AudioManager>(context, listen: false).Speed(hundred);
+                     },
+                   ),
+                 ),
+                 FilledButton.tonal(
+                   onPressed: () {
+                     Provider.of<AudioManager>(context, listen: false).Speed(1);
+                   },
+                   child: Text('Reset to Default'),
+                 )
+               ],
+             );
+          },
+          icon: Icon(Icons.speed),
+      );
+}
+
+Widget loopButton(dynamic ama, BuildContext context) {
+  return IconButton(
+     onPressed: () async {
+       Provider.of<AudioManager>(context, listen: false).Loop();
+       var mango = ama.lmode;
+       ScaffoldMessenger.of(context).showSnackBar(
+         SnackBar(
+           content: Text('Loop mode set to $mango'),
+           action: SnackBarAction(
+             label: 'Ok',
+             onPressed: () {},
+           ), 
+         ),
+       );
+     },
+     icon: Icon(ama.loopIcon), 
+  );
 }
 
 Widget InfoButton(Future<Metadata?> metafuture, BuildContext context) {

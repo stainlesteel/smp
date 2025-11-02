@@ -26,7 +26,7 @@ class _MusicPageState extends State<MusicPage> {
       print('${_meta?.title}');
       return _meta;
   }
-
+  // ONE FILE PAGE
 
   @override
   void initState() {
@@ -54,8 +54,6 @@ class _MusicPageState extends State<MusicPage> {
     super.dispose();
   }
   
-  String? mustard;
-
   @override
   Widget build(BuildContext context) {
     final ama = context.watch<AudioManager>();
@@ -66,7 +64,14 @@ class _MusicPageState extends State<MusicPage> {
       mainAxisAlignment: MainAxisAlignment.center,
       children: [
           TitlePart(_metadata),
-          ButtonRow(ama, context),
+          Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              MainButtons(ama, context),
+              speedButton(ama, context),
+              loopButton(ama, context),
+            ],
+          ),
           ProgBar(ama),
           Gap(20),
           InfoButton(_metadata, context),
@@ -90,6 +95,90 @@ class _MusicPageState extends State<MusicPage> {
   }
 }
 
+class PlaylistPage extends StatefulWidget {
+
+  dynamic data;
+
+  PlaylistPage({super.key, required this.data});
+
+  @override
+  State<PlaylistPage> createState() => _PlaylistState();
+}
+
+class _PlaylistState extends State<PlaylistPage> {
+
+  late Future<Metadata?> _metadata;
+
+  Future<Metadata?> get_metadata() async {
+      final mango = context.watch<AudioManager>();
+      Metadata? _meta = await MetadataGod.readMetadata(file: "${widget.data[mango.songIndex].path}");
+      print('${_meta?.title}');
+      return _meta;
+  }
+
+  // PLAYLIST PAGE
+  @override
+  void initState() {
+    super.initState();
+    _metadata = get_metadata();
+    final audiosource = ConcatenatingAudioSource(
+      children: [
+        for (var file in widget.data) 
+          AudioSource.file(file.path)
+      ],
+    );
+    Provider.of<AudioManager>(context, listen: false).setPlaylist(audiosource);
+    Provider.of<AudioManager>(context, listen: false).Play();
+  }
+
+
+  @override
+  void dispose() {
+    super.dispose();
+  }
+  
+  String? mustard;
+
+  @override
+  Widget build(BuildContext context) {
+    final ama = context.watch<AudioManager>();
+    Duration pos = ama.player.position;
+    Duration? dur = ama.player.duration;
+
+    Widget page1 = Column(
+      mainAxisAlignment: MainAxisAlignment.center,
+      children: [
+          TitlePart(_metadata),
+          Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              MainButtons(ama, context),
+              speedButton(ama, context),
+              loopButton(ama, context),
+            ],
+          ),
+          ProgBar(ama),
+          Gap(20),
+          InfoButton(_metadata, context),
+        ]
+    );
+
+    return Scaffold(
+      appBar: AppBar(
+        actions: [
+          Padding(
+            padding: EdgeInsets.all(10.0),
+            child: time_stream(context),
+          ),
+
+        ],
+      ),
+      body: Center(
+        child: page1, 
+      )
+    );
+  }
+}
 Widget about_music(context, snap) {
     final DateTime bussin = DateTime.now();
 
