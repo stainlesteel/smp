@@ -5,7 +5,6 @@ import 'package:rxdart/rxdart.dart';
 import 'package:gap/gap.dart';
 import 'dart:io';
 import 'package:metadata_god/metadata_god.dart';
-import 'dart:ui' as ui;
 import 'dart:typed_data';
 import 'package:audio_video_progress_bar/audio_video_progress_bar.dart';
 import 'pages.dart';
@@ -28,6 +27,7 @@ class AudioManager with ChangeNotifier {
   LoopMode lmode = LoopMode.off;
   IconData loopIcon = Icons.loop;
   int songIndex = 0;
+  var metadataMap = {};
 
   Future<void> setPath(String path, int index) async {
     if (index == 0) {
@@ -38,12 +38,32 @@ class AudioManager with ChangeNotifier {
     }
   }
 
-  Future setPlaylist(AudioSource pathsList) async {
+  Future<void> setPlaylist(List<String> pathsList) async {
+    dynamic audiosource = ConcatenatingAudioSource(
+      children: [
+        for (var file in pathsList) 
+          AudioSource.file(file)
+      ],
+    );
+
     await player.setAudioSource(
-      pathsList,
-      initialIndex: 0,
+      audiosource,
+      initialIndex: songIndex,
       initialPosition: Duration.zero,
     );
+  }
+
+  Future<void> buildMetadata(List<String> list) async {
+    int _tmpInt = songIndex;
+    
+    for (var path in list) {
+      Metadata? _meta = await MetadataGod.readMetadata(file: path);
+      metadataMap[_tmpInt] = {'title': _meta?.title, 
+                              'artist': _meta?.artist,
+                              'album': _meta?.album,
+                              'genre': _meta?.genre,
+                              'year': _meta?.year};
+    } 
   }
 
   Future<void> Play() async {
@@ -78,6 +98,27 @@ class AudioManager with ChangeNotifier {
 
   Future<void> Speed(double speed) async {
     await player.setSpeed(speed);
+  }
+
+  Future<void> SeekBack() async{
+    await player.seekToPrevious();
+    if (songIndex == 0) {
+      
+    } else {
+      songIndex -= 1;
+    }
+    notifyListeners();
+  }
+
+  Future<void> SeekNext() async{
+    await player.seekToNext();
+    try {
+      songIndex += 1;
+      print('${metadataMap[songIndex]}');
+    } catch (e) {
+
+    }
+    notifyListeners();
   }
 
   Future<void> Volume(double vol) async {
@@ -183,6 +224,27 @@ Widget TitlePart(Future<Metadata?> metafuture) {
          ); // since we need metadata data only in this area, the rest of the ui code doesn't need a FutureBuilder
 }
 
+Widget playlistTitlePart(dynamic ama, BuildContext context) {
+    dynamic base = ama.metadataMap[ama.songIndex];
+    return Column(
+      mainAxisAlignment: MainAxisAlignment.center,
+      children: <Widget>[
+        Text('${base.title ?? 'Title Unavailable'}', style: getTextStyling(2, context)),
+        SingleChildScrollView(
+          scrollDirection: Axis.horizontal,
+          child: Row(
+            mainAxisSize: MainAxisSize.min,
+            mainAxisAlignment: MainAxisAlignment.center,
+            children: [
+              Text('${base.artist ?? 'Unknown artist'}', style: getTextStyling(3, context)),
+              Text('  |  '),
+              Text('${base.album ?? 'Unknown album'}', style: getTextStyling(3, context)),
+            ],
+          ),
+        ),
+      ]
+    );
+}
 Widget ProgBar(dynamic ama) {
   return SizedBox(
             width: 350.0,
@@ -235,6 +297,45 @@ Widget MainButtons(dynamic ama, BuildContext context) {
                    Provider.of<AudioManager>(context, listen: false).Vseek(ama.player.duration);
                  },
                  icon: Icon(Icons.arrow_right),
+               ),
+             ],
+          );
+}
+
+Widget PlayListButtons(dynamic ama, BuildContext context) {
+  return Row(
+             mainAxisSize: MainAxisSize.min,
+             mainAxisAlignment: MainAxisAlignment.center,
+             children: <Widget>[
+               IconButton(
+                onPressed: () {
+                  Provider.of<AudioManager>(context, listen: false).SeekBack();
+                },
+                icon: Icon(Icons.arrow_back),
+               ),
+               IconButton(
+                 onPressed: () {
+                   Provider.of<AudioManager>(context, listen: false).Vseek(Duration.zero);
+                 },
+                 icon: Icon(Icons.arrow_left)
+               ),
+               IconButton(
+                 onPressed: () {
+                   Provider.of<AudioManager>(context, listen: false).Playback();
+                 },
+                 icon: Icon(ama.isPaused ? Icons.music_note : Icons.pause),
+               ),
+               IconButton(
+                 onPressed: () {
+                   Provider.of<AudioManager>(context, listen: false).Vseek(ama.player.duration);
+                 },
+                 icon: Icon(Icons.arrow_right),
+               ),
+               IconButton(
+                onPressed: () {
+                  Provider.of<AudioManager>(context, listen: false).SeekNext();
+                },
+                icon: Icon(Icons.double_arrow),
                ),
              ],
           );

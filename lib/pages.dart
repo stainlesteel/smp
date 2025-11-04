@@ -107,27 +107,12 @@ class PlaylistPage extends StatefulWidget {
 
 class _PlaylistState extends State<PlaylistPage> {
 
-  late Future<Metadata?> _metadata;
-
-  Future<Metadata?> get_metadata() async {
-      final mango = context.watch<AudioManager>();
-      Metadata? _meta = await MetadataGod.readMetadata(file: "${widget.data[mango.songIndex].path}");
-      print('${_meta?.title}');
-      return _meta;
-  }
-
   // PLAYLIST PAGE
   @override
   void initState() {
     super.initState();
-    _metadata = get_metadata();
-    final audiosource = ConcatenatingAudioSource(
-      children: [
-        for (var file in widget.data) 
-          AudioSource.file(file.path)
-      ],
-    );
-    Provider.of<AudioManager>(context, listen: false).setPlaylist(audiosource);
+    Provider.of<AudioManager>(context, listen: false).setPlaylist(widget.data);
+    Provider.of<AudioManager>(context, listen: false).buildMetadata(widget.data);
     Provider.of<AudioManager>(context, listen: false).Play();
   }
 
@@ -137,8 +122,6 @@ class _PlaylistState extends State<PlaylistPage> {
     super.dispose();
   }
   
-  String? mustard;
-
   @override
   Widget build(BuildContext context) {
     final ama = context.watch<AudioManager>();
@@ -148,11 +131,11 @@ class _PlaylistState extends State<PlaylistPage> {
     Widget page1 = Column(
       mainAxisAlignment: MainAxisAlignment.center,
       children: [
-          TitlePart(_metadata),
+          playlistTitlePart(ama, context),
           Row(
             mainAxisSize: MainAxisSize.min,
             children: [
-              MainButtons(ama, context),
+              PlayListButtons(ama, context),
               speedButton(ama, context),
               loopButton(ama, context),
             ],
