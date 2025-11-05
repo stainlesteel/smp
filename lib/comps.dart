@@ -38,11 +38,11 @@ class AudioManager with ChangeNotifier {
     }
   }
 
-  Future<void> setPlaylist(List<String> pathsList) async {
+  Future<void> setPlaylist(List<File> pathsList) async {
     dynamic audiosource = ConcatenatingAudioSource(
       children: [
         for (var file in pathsList) 
-          AudioSource.file(file)
+          AudioSource.file(file.path)
       ],
     );
 
@@ -53,11 +53,11 @@ class AudioManager with ChangeNotifier {
     );
   }
 
-  Future<void> buildMetadata(List<String> list) async {
+  Future<void> buildMetadata(List<File> list) async {
     int _tmpInt = songIndex;
     
-    for (var path in list) {
-      Metadata? _meta = await MetadataGod.readMetadata(file: path);
+    for (var file in list) {
+      Metadata? _meta = await MetadataGod.readMetadata(file: file.path);
       metadataMap[_tmpInt] = {'title': _meta?.title, 
                               'artist': _meta?.artist,
                               'album': _meta?.album,
@@ -229,16 +229,16 @@ Widget playlistTitlePart(dynamic ama, BuildContext context) {
     return Column(
       mainAxisAlignment: MainAxisAlignment.center,
       children: <Widget>[
-        Text('${base.title ?? 'Title Unavailable'}', style: getTextStyling(2, context)),
+        Text('${base['title'] ?? 'Title Unavailable'}', style: getTextStyling(2, context)),
         SingleChildScrollView(
           scrollDirection: Axis.horizontal,
           child: Row(
             mainAxisSize: MainAxisSize.min,
             mainAxisAlignment: MainAxisAlignment.center,
             children: [
-              Text('${base.artist ?? 'Unknown artist'}', style: getTextStyling(3, context)),
+              Text('${base['artist'] ?? 'Unknown artist'}', style: getTextStyling(3, context)),
               Text('  |  '),
-              Text('${base.album ?? 'Unknown album'}', style: getTextStyling(3, context)),
+              Text('${base['album'] ?? 'Unknown album'}', style: getTextStyling(3, context)),
             ],
           ),
         ),
@@ -425,6 +425,20 @@ Widget InfoButton(Future<Metadata?> metafuture, BuildContext context) {
                   }
             },
          );         
+}
+
+Widget InfoButton2(dynamic ama, BuildContext context) {
+   return FilledButton.tonal(
+     onPressed: () async {
+       final reso = await Navigator.push(
+         context,
+         MaterialPageRoute(
+           builder: (context) => about_music(context, ama, 1),
+         ),
+       );
+     },
+     child: Text('More Info')
+   );
 }
 
 Widget Alert(String title, String cons) {

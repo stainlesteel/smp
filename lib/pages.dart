@@ -142,7 +142,7 @@ class _PlaylistState extends State<PlaylistPage> {
           ),
           ProgBar(ama),
           Gap(20),
-          InfoButton(_metadata, context),
+          InfoButton2(ama, context),
         ]
     );
 
@@ -162,7 +162,7 @@ class _PlaylistState extends State<PlaylistPage> {
     );
   }
 }
-Widget about_music(context, snap) {
+Widget about_music(BuildContext context, dynamic snap, [int selector = 0]) {
     final DateTime bussin = DateTime.now();
 
     Widget img = Icon(Icons.music_note, size: 100);
@@ -175,6 +175,14 @@ Widget about_music(context, snap) {
 
     }
 
+    late final _base;
+
+    if (selector == 0) {
+      _base = snap.data;
+    } else if (selector == 1) {
+      _base = snap.metadataMap[snap.songIndex];
+    }
+
     Widget page = Column(
       mainAxisAlignment: MainAxisAlignment.center,
       children: <Widget>[
@@ -185,11 +193,11 @@ Widget about_music(context, snap) {
             mainAxisAlignment: MainAxisAlignment.center,
             children: <Widget>[
               img,
-              Text('Title: ${snap.data?.title ?? 'Not Found'}', style: getTextStyling(3, context)),
-              Text('Artist: ${snap.data?.artist ?? 'Not Found'}', style: getTextStyling(3, context)),
-              Text('Album: ${snap.data?.album ?? 'Not Found'}', style: getTextStyling(3, context)),
-              Text('Genre: ${snap.data?.genre ?? 'Not Found'}', style: getTextStyling(3, context)),
-              Text('Year: ${snap.data?.year ?? 'Not Found'}', style: getTextStyling(3, context)),
+              Text('Title: ${_base?.title ?? 'Not Found'}', style: getTextStyling(3, context)),
+              Text('Artist: ${_base?.artist ?? 'Not Found'}', style: getTextStyling(3, context)),
+              Text('Album: ${_base?.album ?? 'Not Found'}', style: getTextStyling(3, context)),
+              Text('Genre: ${_base?.genre ?? 'Not Found'}', style: getTextStyling(3, context)),
+              Text('Year: ${_base?.year ?? 'Not Found'}', style: getTextStyling(3, context)),
             ],
           ),
         ),
