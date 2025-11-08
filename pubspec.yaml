@@ -39,7 +39,7 @@ dependencies:
   cupertino_icons: ^1.0.8
   audio_video_progress_bar: 2.0.3
   rxdart: 0.28.0
-  mime: 2.0.0
+  adaptive_theme: 3.7.2
 
 dev_dependencies:
   flutter_test:

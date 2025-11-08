@@ -111,8 +111,13 @@ class _PlaylistState extends State<PlaylistPage> {
   @override
   void initState() {
     super.initState();
-    Provider.of<AudioManager>(context, listen: false).setPlaylist(widget.data);
-    Provider.of<AudioManager>(context, listen: false).buildMetadata(widget.data);
+    starter();
+  }
+
+  Future<void> starter() async {
+    await Provider.of<AudioManager>(context, listen: false).setPlaylist(widget.data);
+    await Provider.of<AudioManager>(context, listen: false).buildMetadata(widget.data);
+    print('real title: ${Provider.of<AudioManager>(context, listen: false).metadataMap[0]?['title']}');
     Provider.of<AudioManager>(context, listen: false).Play();
   }
 
@@ -131,7 +136,7 @@ class _PlaylistState extends State<PlaylistPage> {
     Widget page1 = Column(
       mainAxisAlignment: MainAxisAlignment.center,
       children: [
-          playlistTitlePart(ama, context),
+          playlistTitlePart(),
           Row(
             mainAxisSize: MainAxisSize.min,
             children: [
@@ -142,7 +147,6 @@ class _PlaylistState extends State<PlaylistPage> {
           ),
           ProgBar(ama),
           Gap(20),
-          InfoButton2(ama, context),
         ]
     );
 
@@ -162,25 +166,55 @@ class _PlaylistState extends State<PlaylistPage> {
     );
   }
 }
+
+class SettingsPage extends StatefulWidget {
+
+  SettingsPage({super.key});
+
+  @override
+  State<SettingsPage> createState() => _SettingState();
+}
+
 Widget about_music(BuildContext context, dynamic snap, [int selector = 0]) {
     final DateTime bussin = DateTime.now();
 
     Widget img = Icon(Icons.music_note, size: 100);
 
-    try {
-      if (snap.data!.picture!.data != null) {
-        img = Image.memory(snap.data!.picture!.data);
-      }
-    } catch (e) {
-
-    }
-
     late final _base;
 
     if (selector == 0) {
       _base = snap.data;
+      try {
+        if (snap.data!.picture!.data != null) {
+          img = Image.memory(snap.data!.picture!.data);
+        }
+      } catch (e) {
+
+      }
     } else if (selector == 1) {
       _base = snap.metadataMap[snap.songIndex];
+    }
+
+    late List<Widget> _widgetlist;
+
+    try {
+      _widgetlist = <Widget>[
+          img,
+          Text('Title: ${_base?['title'] ?? 'Not Found'}', style: getTextStyling(3, context)),
+          Text('Artist: ${_base?['artist'] ?? 'Not Found'}', style: getTextStyling(3, context)),
+          Text('Album: ${_base?['album'] ?? 'Not Found'}', style: getTextStyling(3, context)),
+          Text('Genre: ${_base?['genre'] ?? 'Not Found'}', style: getTextStyling(3, context)),
+          Text('Year: ${_base?['year'] ?? 'Not Found'}', style: getTextStyling(3, context)),
+      ]; 
+    } catch (e) {
+      _widgetlist = <Widget>[
+          img,
+          Text('Title: ${_base?.title ?? 'Not Found'}', style: getTextStyling(3, context)),
+          Text('Artist: ${_base?.artist ?? 'Not Found'}', style: getTextStyling(3, context)),
+          Text('Album: ${_base?.album ?? 'Not Found'}', style: getTextStyling(3, context)),
+          Text('Genre: ${_base?.genre ?? 'Not Found'}', style: getTextStyling(3, context)),
+          Text('Year: ${_base?.year ?? 'Not Found'}', style: getTextStyling(3, context)),
+      ];
     }
 
     Widget page = Column(
@@ -191,14 +225,7 @@ Widget about_music(BuildContext context, dynamic snap, [int selector = 0]) {
         SingleChildScrollView(
           child: Column(
             mainAxisAlignment: MainAxisAlignment.center,
-            children: <Widget>[
-              img,
-              Text('Title: ${_base?.title ?? 'Not Found'}', style: getTextStyling(3, context)),
-              Text('Artist: ${_base?.artist ?? 'Not Found'}', style: getTextStyling(3, context)),
-              Text('Album: ${_base?.album ?? 'Not Found'}', style: getTextStyling(3, context)),
-              Text('Genre: ${_base?.genre ?? 'Not Found'}', style: getTextStyling(3, context)),
-              Text('Year: ${_base?.year ?? 'Not Found'}', style: getTextStyling(3, context)),
-            ],
+            children: _widgetlist,
           ),
         ),
       ], 

@@ -8,6 +8,7 @@ import 'package:metadata_god/metadata_god.dart';
 import 'dart:typed_data';
 import 'package:audio_video_progress_bar/audio_video_progress_bar.dart';
 import 'pages.dart';
+import 'dart:async';
 
 class PositionData {
   final Duration position;
@@ -27,7 +28,8 @@ class AudioManager with ChangeNotifier {
   LoopMode lmode = LoopMode.off;
   IconData loopIcon = Icons.loop;
   int songIndex = 0;
-  var metadataMap = {};
+  dynamic metadataMap = {};
+  bool isDataAvailable = false;
 
   Future<void> setPath(String path, int index) async {
     if (index == 0) {
@@ -52,9 +54,11 @@ class AudioManager with ChangeNotifier {
       initialPosition: Duration.zero,
     );
   }
+  final _datacontrs = StreamController<dynamic>.broadcast();
+  Stream<dynamic> get metadataStream => _datacontrs.stream;
 
   Future<void> buildMetadata(List<File> list) async {
-    int _tmpInt = songIndex;
+    int _tmpInt = 0;
     
     for (var file in list) {
       Metadata? _meta = await MetadataGod.readMetadata(file: file.path);
@@ -63,7 +67,14 @@ class AudioManager with ChangeNotifier {
                               'album': _meta?.album,
                               'genre': _meta?.genre,
                               'year': _meta?.year};
-    } 
+      print('z title: ${metadataMap[0]?['title']}');
+    }
+
+    print('lets test outside of loop: ${metadataMap[0]?['title']}');
+    _datacontrs.add(metadataMap[songIndex]);
+
+    isDataAvailable = true;
+    notifyListeners();
   }
 
   Future<void> Play() async {
@@ -224,26 +235,45 @@ Widget TitlePart(Future<Metadata?> metafuture) {
          ); // since we need metadata data only in this area, the rest of the ui code doesn't need a FutureBuilder
 }
 
-Widget playlistTitlePart(dynamic ama, BuildContext context) {
-    dynamic base = ama.metadataMap[ama.songIndex];
-    return Column(
-      mainAxisAlignment: MainAxisAlignment.center,
-      children: <Widget>[
-        Text('${base['title'] ?? 'Title Unavailable'}', style: getTextStyling(2, context)),
-        SingleChildScrollView(
-          scrollDirection: Axis.horizontal,
-          child: Row(
-            mainAxisSize: MainAxisSize.min,
+class playlistTitlePart extends StatelessWidget {
+  const playlistTitlePart({super.key});
+
+  @override
+  Widget build(BuildContext context) {
+
+    final ama = context.read<AudioManager>();
+    return StreamBuilder<dynamic>(
+      stream: ama.metadataStream,
+      initialData: ama.metadataMap[ama.songIndex],
+      builder: (context, snap) {
+        if (snap.connectionState == ConnectionState.waiting && !snap.hasData) {
+            return const CircularProgressIndicator();
+        } else if (snap.hasData || snap.hasError) {
+          dynamic base = snap.data;
+          return Column(
             mainAxisAlignment: MainAxisAlignment.center,
-            children: [
-              Text('${base['artist'] ?? 'Unknown artist'}', style: getTextStyling(3, context)),
-              Text('  |  '),
-              Text('${base['album'] ?? 'Unknown album'}', style: getTextStyling(3, context)),
-            ],
-          ),
-        ),
-      ]
+            children: <Widget>[
+              Text('${base?['title'] ?? 'Title Unavailable'}', style: getTextStyling(2, context)),
+              SingleChildScrollView(
+                scrollDirection: Axis.horizontal,
+                child: Row(
+                  mainAxisSize: MainAxisSize.min,
+                  mainAxisAlignment: MainAxisAlignment.center,
+                  children: [
+                    Text('${base?['artist'] ?? 'Unknown artist'}', style: getTextStyling(3, context)),
+                    Text('  |  '),
+                    Text('${base?['album'] ?? 'Unknown album'}', style: getTextStyling(3, context)),
+                  ],
+                ),
+              ),
+            ]
+          );
+        } else {
+          return Text('Unable to load audio data.');
+        }
+      },
     );
+  }
 }
 Widget ProgBar(dynamic ama) {
   return SizedBox(
@@ -410,7 +440,7 @@ Widget InfoButton(Future<Metadata?> metafuture, BuildContext context) {
                           final reso = await Navigator.push(
                             context,
                             MaterialPageRoute(
-                              builder: (context) => about_music(context, snap),
+                              builder: (context) => about_music(context, snap, 0),
                             ),
                           );
                         },
@@ -425,20 +455,6 @@ Widget InfoButton(Future<Metadata?> metafuture, BuildContext context) {
                   }
             },
          );         
-}
-
-Widget InfoButton2(dynamic ama, BuildContext context) {
-   return FilledButton.tonal(
-     onPressed: () async {
-       final reso = await Navigator.push(
-         context,
-         MaterialPageRoute(
-           builder: (context) => about_music(context, ama, 1),
-         ),
-       );
-     },
-     child: Text('More Info')
-   );
 }
 
 Widget Alert(String title, String cons) {

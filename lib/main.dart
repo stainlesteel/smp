@@ -6,32 +6,41 @@ import 'package:file_picker/file_picker.dart';
 import 'pages.dart';
 import 'package:metadata_god/metadata_god.dart';
 import 'package:provider/provider.dart';
+import 'package:adaptive_theme/adaptive_theme.dart';
 
 final GlobalKey<NavigatorState> navkey = GlobalKey<NavigatorState>();
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
   await MetadataGod.initialize();
+  final savedThemeMode = await AdaptiveTheme.getThemeMode();
   runApp(
     ChangeNotifierProvider(
       create: (context) => AudioManager(),
-      child: const APP(),
+      child: APP(savedThemeMode: savedThemeMode),
     )
   );
 }
 
 class APP extends StatelessWidget {
-  const APP({super.key});
+  const APP({super.key, required this.savedThemeMode});
+  final AdaptiveThemeMode? savedThemeMode;
 
   @override
   Widget build(BuildContext context) {
-
-    return MaterialApp(
-      title: 'Flutter Demo',
-      debugShowCheckedModeBanner: false,
-      navigatorKey: navkey,
-      home: MyHomePage(),
-     );
+    return AdaptiveTheme(
+      light: ThemeData.light(useMaterial3: true),
+      dark: ThemeData.dark(useMaterial3: true),
+      initial: savedThemeMode ?? AdaptiveThemeMode.system,
+      builder: (theme, darkTheme) => MaterialApp(
+        title: 'Flutter Demo',
+        debugShowCheckedModeBanner: false,
+        theme: theme,
+        darkTheme: darkTheme,
+        navigatorKey: navkey,
+        home: MyHomePage(),
+      ),
+    );
   }
 }
 
@@ -207,19 +216,38 @@ class _MyHomePageState extends State<MyHomePage> {
               Gap(10),
               FilledButton.tonal(
                 onPressed: () async {
-                  final pathList = await getMultipleSongs(context);
-                  if (pathList == null) {
-                    // do nothing
-                  } else {
-                    final reso = await Navigator.push(
-                      context,
-                      MaterialPageRoute(
-                        builder: (context) => PlaylistPage(data: pathList),
-                      ),
-                    );
-                    if (reso == null) {
-                      Provider.of<AudioManager>(context, listen: false).Playback();
-                      Provider.of<AudioManager>(context, listen: false).Stop();
+                  String? warning = await showDialog(
+                    context: context,
+                    builder: (BuildContext context) {
+                      return AvAlert(
+                        'Are you sure?',
+                        'Not all features are available in this mode, like metadata, and bugs may still be available.',
+                        <Widget>[
+                          TextButton(
+                            onPressed: () {
+                              Navigator.pop(context, 'yes!');
+                            },
+                            child: Text('I Understand'),
+                          ),
+                        ],
+                      );
+                    }
+                  );
+                  if (warning != null) {
+                    final pathList = await getMultipleSongs(context);
+                    if (pathList == null) {
+                      // do nothing
+                    } else {
+                      final reso = await Navigator.push(
+                        context,
+                        MaterialPageRoute(
+                          builder: (context) => PlaylistPage(data: pathList),
+                        ),
+                      );
+                      if (reso == null) {
+                        Provider.of<AudioManager>(context, listen: false).Playback();
+                        Provider.of<AudioManager>(context, listen: false).Stop();
+                      }
                     }
                   }
                 },
