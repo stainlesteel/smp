@@ -54,24 +54,21 @@ class AudioManager with ChangeNotifier {
       initialPosition: Duration.zero,
     );
   }
-  final _datacontrs = StreamController<dynamic>.broadcast();
-  Stream<dynamic> get metadataStream => _datacontrs.stream;
 
   Future<void> buildMetadata(List<File> list) async {
     int _tmpInt = 0;
     
     for (var file in list) {
       Metadata? _meta = await MetadataGod.readMetadata(file: file.path);
-      metadataMap[_tmpInt] = {'title': _meta?.title, 
+      metadataMap[_tmpInt] = {'title': _meta.title ?? file.uri.pathSegments.last, 
                               'artist': _meta?.artist,
                               'album': _meta?.album,
                               'genre': _meta?.genre,
-                              'year': _meta?.year};
+                              'year': _meta?.year,
+                              'image': _meta?.picture?.data,};
       print('z title: ${metadataMap[0]?['title']}');
+      _tmpInt++;
     }
-
-    print('lets test outside of loop: ${metadataMap[0]?['title']}');
-    _datacontrs.add(metadataMap[songIndex]);
 
     isDataAvailable = true;
     notifyListeners();
@@ -107,6 +104,12 @@ class AudioManager with ChangeNotifier {
     await player.seek(dur);
   }
 
+  Future<void> SeektoTrack(int index) async {
+    await player.seek(Duration.zero, index: index);
+    songIndex = index;
+    notifyListeners();
+  }
+
   Future<void> Speed(double speed) async {
     await player.setSpeed(speed);
   }
@@ -123,10 +126,11 @@ class AudioManager with ChangeNotifier {
 
   Future<void> SeekNext() async{
     await player.seekToNext();
-    try {
-      songIndex += 1;
-      print('${metadataMap[songIndex]}');
-    } catch (e) {
+    int _tmpInt = songIndex + 1;
+    print('current int: $songIndex, tmp int: $_tmpInt');
+    if (metadataMap[_tmpInt] != null) {
+      songIndex++;
+    } else {
 
     }
     notifyListeners();
@@ -205,6 +209,39 @@ Widget AvAlert(String title, String cons, List<Widget> mustard) {
   return alert;
 }
 
+Widget ImageWidget(dynamic content, [int selector = 1, double? siez = 150]) {
+  double? size = siez;
+  if (selector == 0) {
+    return FutureBuilder<Metadata?>(
+      future: content,
+      builder: (BuildContext context, AsyncSnapshot<Metadata?> snap) {
+        if (snap.hasData) {
+          if (snap.data?.picture?.data != null) {
+            return Image.memory(snap.data!.picture!.data);
+          } else {
+            Widget img = Icon(Icons.music_note, size: size);
+            return Card(child: img);
+          }
+        } else {
+            Widget img = Icon(Icons.music_note, size: size);
+            return Card(child: img);
+        }
+      }
+    );
+  } else if (selector == 1) {
+    try {
+      Widget img = Image.memory(content['image']);
+      return Card(child: img);
+    } catch (e) {
+        Widget img = Icon(Icons.music_note, size: size);
+        return Card(child: img);
+    }
+  } else {
+    Widget img = Icon(Icons.music_note, size: size);
+    return Card(child: img);
+  }
+}
+
 Widget TitlePart(Future<Metadata?> metafuture) {
   return FutureBuilder<Metadata?>(
             future: metafuture,
@@ -241,38 +278,30 @@ class playlistTitlePart extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
 
-    final ama = context.read<AudioManager>();
-    return StreamBuilder<dynamic>(
-      stream: ama.metadataStream,
-      initialData: ama.metadataMap[ama.songIndex],
-      builder: (context, snap) {
-        if (snap.connectionState == ConnectionState.waiting && !snap.hasData) {
-            return const CircularProgressIndicator();
-        } else if (snap.hasData || snap.hasError) {
-          dynamic base = snap.data;
-          return Column(
-            mainAxisAlignment: MainAxisAlignment.center,
-            children: <Widget>[
-              Text('${base?['title'] ?? 'Title Unavailable'}', style: getTextStyling(2, context)),
-              SingleChildScrollView(
-                scrollDirection: Axis.horizontal,
-                child: Row(
-                  mainAxisSize: MainAxisSize.min,
-                  mainAxisAlignment: MainAxisAlignment.center,
-                  children: [
-                    Text('${base?['artist'] ?? 'Unknown artist'}', style: getTextStyling(3, context)),
-                    Text('  |  '),
-                    Text('${base?['album'] ?? 'Unknown album'}', style: getTextStyling(3, context)),
-                  ],
-                ),
+    final ama = context.watch<AudioManager>();
+    dynamic base = ama.metadataMap[ama.songIndex];
+    if (ama.isDataAvailable) {
+        return Column(
+          mainAxisAlignment: MainAxisAlignment.center,
+          children: <Widget>[
+            Text('${base?['title'] ?? 'Title Unavailable'}', style: getTextStyling(2, context)),
+            SingleChildScrollView(
+              scrollDirection: Axis.horizontal,
+              child: Row(
+                mainAxisSize: MainAxisSize.min,
+                mainAxisAlignment: MainAxisAlignment.center,
+                children: [
+                  Text('${base?['artist'] ?? 'Unknown artist'}', style: getTextStyling(3, context)),
+                  Text('  |  '),
+                  Text('${base?['album'] ?? 'Unknown album'}', style: getTextStyling(3, context)),
+                ],
               ),
-            ]
-          );
-        } else {
-          return Text('Unable to load audio data.');
-        }
-      },
-    );
+            ),
+          ]
+        );
+    } else {
+        return const CircularProgressIndicator();
+    }
   }
 }
 Widget ProgBar(dynamic ama) {
@@ -457,6 +486,62 @@ Widget InfoButton(Future<Metadata?> metafuture, BuildContext context) {
          );         
 }
 
+Widget InfoButton2(BuildContext context) {
+  dynamic ama = context.watch<AudioManager>();
+  if (ama.isDataAvailable) {
+    return FilledButton.tonal(
+       onPressed: () async {
+         final reso = await Navigator.push(
+           context,
+           MaterialPageRoute(
+             builder: (context) => about_music(context, ama, 1),
+           ),
+         );
+       },
+       child: Text('More Info')
+    );
+  } else {
+    return CircularProgressIndicator();
+  }
+}
+
+Widget QueueButton(BuildContext context) {
+  dynamic ama = context.watch<AudioManager>();
+  dynamic base = ama.metadataMap;
+  if (ama.isDataAvailable) {
+    return FilledButton.tonal(
+      onPressed: () async {
+        showSheet(
+          context: context,
+          children: <Widget>[
+                  Text('Playlist Queue', style: getTextStyling(2, context)),
+                  Gap(10),
+                  Expanded(
+                    child: ListView(
+                      children: <Widget>[
+                        for (var key in base.keys)
+                          ListTile(
+                            leading: ImageWidget(ama, 1, 40),
+                            title: Text('${base[key]['title']}', style: getTextStyling(1, context)),
+                            subtitle: Text('${base[key]['artist'] ?? 'Unknown Artist'}'),
+                            onTap: () async {
+                              await Provider.of<AudioManager>(context, listen: false).SeektoTrack(key);
+                              Navigator.pop(context);
+                            },
+                          )
+                      ],
+                    ),
+                  ),
+                ],
+              ); 
+      },
+      child: Text('Queue'),
+    );
+  } else {
+    return CircularProgressIndicator();
+  }
+}
+
 Widget Alert(String title, String cons) {
   Widget alert = AlertDialog(
     title: Text(title),
@@ -476,16 +561,18 @@ void showSheet({required BuildContext context, required List<Widget> children}) 
     showModalBottomSheet(
     context: context,
     builder: (BuildContext context) {
-      final double sheetWidth = MediaQuery.of(context).size.width * 0.7;
+      final double sheetWidth = MediaQuery.of(context).size.width * 0.75;
+      final double sheetHeight = MediaQuery.of(context).size.height * 0.4;
       return Container(
-          padding: EdgeInsets.all(5.0),
+          padding: EdgeInsets.all(2.0),
           decoration: BoxDecoration(
-            color: Theme.of(context).colorScheme.onPrimary,
+            color: Theme.of(context).colorScheme.background,
             borderRadius: BorderRadius.all(
               Radius.circular(20),
             ),
           ),
           width: sheetWidth,
+          height: sheetHeight,
           child: Column(
               mainAxisAlignment: MainAxisAlignment.center,
               children: children,        

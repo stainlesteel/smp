@@ -60,23 +60,28 @@ class _MusicPageState extends State<MusicPage> {
     Duration pos = ama.player.position;
     Duration? dur = ama.player.duration;
 
-    Widget page1 = Column(
-      mainAxisAlignment: MainAxisAlignment.center,
-      children: [
-          TitlePart(_metadata),
-          Row(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              MainButtons(ama, context),
-              speedButton(ama, context),
-              loopButton(ama, context),
-            ],
-          ),
-          ProgBar(ama),
-          Gap(20),
-          InfoButton(_metadata, context),
-        ]
-    );
+    Widget page1 = SingleChildScrollView(
+       scrollDirection: Axis.vertical,
+       child: Column(
+          mainAxisAlignment: MainAxisAlignment.center,
+          children: [
+              ImageWidget(_metadata, 0),
+              Gap(10),
+              TitlePart(_metadata),
+              Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  MainButtons(ama, context),
+                  speedButton(ama, context),
+                  loopButton(ama, context),
+                ],
+              ),
+              ProgBar(ama),
+              Gap(20),
+              InfoButton(_metadata, context),
+            ]
+      ),
+    ); 
 
     return Scaffold(
       appBar: AppBar(
@@ -114,6 +119,11 @@ class _PlaylistState extends State<PlaylistPage> {
     starter();
   }
 
+  @override
+  void dispose() {
+    super.dispose();
+  }
+
   Future<void> starter() async {
     await Provider.of<AudioManager>(context, listen: false).setPlaylist(widget.data);
     await Provider.of<AudioManager>(context, listen: false).buildMetadata(widget.data);
@@ -121,34 +131,40 @@ class _PlaylistState extends State<PlaylistPage> {
     Provider.of<AudioManager>(context, listen: false).Play();
   }
 
-
-  @override
-  void dispose() {
-    super.dispose();
-  }
-  
   @override
   Widget build(BuildContext context) {
     final ama = context.watch<AudioManager>();
     Duration pos = ama.player.position;
     Duration? dur = ama.player.duration;
 
-    Widget page1 = Column(
-      mainAxisAlignment: MainAxisAlignment.center,
-      children: [
-          playlistTitlePart(),
-          Row(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              PlayListButtons(ama, context),
-              speedButton(ama, context),
-              loopButton(ama, context),
-            ],
-          ),
-          ProgBar(ama),
-          Gap(20),
-        ]
-    );
+    Widget page1 = SingleChildScrollView(
+      scrollDirection: Axis.vertical,
+      child: Column(
+        mainAxisAlignment: MainAxisAlignment.center,
+        children: [
+            ImageWidget(ama.metadataMap[ama.songIndex], 1),
+            playlistTitlePart(),
+            Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                PlayListButtons(ama, context),
+                speedButton(ama, context),
+                loopButton(ama, context),
+              ],
+            ),
+            ProgBar(ama),
+            Gap(20),
+            Row(
+              mainAxisSize: MainAxisSize.min,
+              children: <Widget>[
+                InfoButton2(context,),
+                SizedBox(width: 15),
+                QueueButton(context,),
+              ],
+            ),
+          ]
+      ),
+    ); 
 
     return Scaffold(
       appBar: AppBar(
@@ -173,6 +189,38 @@ class SettingsPage extends StatefulWidget {
 
   @override
   State<SettingsPage> createState() => _SettingState();
+}
+
+class _SettingState extends State<SettingsPage> {
+  
+  @override
+  void initState() {
+    super.initState();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    Widget _page = Column(
+      mainAxisAlignment: MainAxisAlignment.center,
+      children: <Widget>[
+        Text('Settings', style: getTextStyling(2, context)),
+      ],
+    );
+    return Scaffold(
+      appBar: AppBar(
+        actions: [
+          Padding(
+            padding: EdgeInsets.all(10.0),
+            child: time_stream(context),
+          ),
+
+        ],
+      ),
+      body: Center(
+        child: _page, 
+      )
+    );
+  }
 }
 
 Widget about_music(BuildContext context, dynamic snap, [int selector = 0]) {

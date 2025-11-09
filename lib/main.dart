@@ -259,8 +259,38 @@ class _MyHomePageState extends State<MyHomePage> {
     return Directionality(
       textDirection: TextDirection.ltr,
       child: Builder(
-          builder: (BuildContext context) => Scaffold(
-          appBar: AppBar(),
+         builder: (BuildContext context) => Scaffold(
+          appBar: AppBar(
+            actions: <Widget>[
+              MenuAnchor(
+                menuChildren: <Widget>[
+                  MenuItemButton(
+                    onPressed: () {
+                      final reso = Navigator.push(
+                        context,
+                        MaterialPageRoute(
+                          builder: (context) => SettingsPage(),
+                        ),
+                      );
+                    },
+                    child: const Text('Settings'),
+                  ),
+                ],
+                builder: (_, MenuController controller, Widget? child) {
+                  return IconButton(
+                    onPressed: () {
+                      if (controller.isOpen) {
+                        controller.close();
+                      } else {
+                        controller.open();
+                      }
+                    },
+                    icon: Icon(Icons.more_vert),
+                  );
+                },
+              ),
+            ],
+          ),
           body: column1,
         ),
       ), 
