@@ -9,6 +9,7 @@ import 'dart:typed_data';
 import 'package:audio_video_progress_bar/audio_video_progress_bar.dart';
 import 'pages.dart';
 import 'dart:async';
+import 'package:adaptive_theme/adaptive_theme.dart';
 
 class PositionData {
   final Duration position;
@@ -175,6 +176,41 @@ class AudioManager with ChangeNotifier {
 
 }
 
+class SettingsManager with ChangeNotifier {
+  AdaptiveThemeMode themeMode = AdaptiveThemeMode.system; 
+  late int? themeIndex;
+  final Map<AdaptiveThemeMode, int?> themeMap = {AdaptiveThemeMode.system: 0,
+                                                   AdaptiveThemeMode.light: 1,
+                                                   AdaptiveThemeMode.dark: 2};
+
+  final List<AdaptiveThemeMode> themeList = [AdaptiveThemeMode.system, AdaptiveThemeMode.light, AdaptiveThemeMode.dark];
+
+  void updateDefaultTheme(AdaptiveThemeMode? _mode) {
+    _mode = themeMode;
+    themeIndex = themeMap[_mode];
+    notifyListeners();
+  }
+
+  void setTheme(dynamic _mode, BuildContext context) {
+    if (_mode == 'System') {
+      AdaptiveTheme.of(context).setSystem();
+      themeIndex = 0;
+    } else if (_mode == 'Light') {
+      AdaptiveTheme.of(context).setLight();
+      themeIndex = 1;
+    } else if (_mode == 'Dark') {
+      AdaptiveTheme.of(context).setDark();
+      themeIndex = 2;
+    }
+    _mode = themeMode;
+    notifyListeners();
+  }
+
+  Future<void> writePref(dynamic pref) {
+    final 
+  }
+}
+
 TextStyle getTextStyling(int index, BuildContext context) {
   if (index == 0) {
     return TextStyle(fontWeight: FontWeight.bold, fontSize: 60);
@@ -207,6 +243,18 @@ Widget AvAlert(String title, String cons, List<Widget> mustard) {
   );
 
   return alert;
+}
+
+Widget SettingsCard({required BuildContext context, IconData icon = Icons.question_mark, required void Function()? onTap, String title = '', double vPadding = 5, double hPadding = 8, Widget? trail = null}) {
+    return Card(
+       child: ListTile(
+         contentPadding: EdgeInsets.symmetric(vertical: vPadding, horizontal: hPadding),
+         leading: Icon(icon),
+         onTap: onTap,
+         trailing: trail ?? Text(''),
+         title: Text(title, style: getTextStyling(1, context)),
+       ),
+    );
 }
 
 Widget ImageWidget(dynamic content, [int selector = 1, double? siez = 150]) {

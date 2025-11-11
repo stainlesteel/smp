@@ -200,12 +200,44 @@ class _SettingState extends State<SettingsPage> {
 
   @override
   Widget build(BuildContext context) {
-    Widget _page = Column(
-      mainAxisAlignment: MainAxisAlignment.center,
-      children: <Widget>[
-        Text('Settings', style: getTextStyling(2, context)),
-      ],
+    dynamic sma = context.watch<SettingsManager>();
+    final List<String> _listOfThemes = ['System', 'Light', 'Dark'];
+
+    Widget _page = SingleChildScrollView(
+       scrollDirection: Axis.vertical,
+       child: Column(
+         mainAxisAlignment: MainAxisAlignment.center,
+         children: <Widget>[
+           SettingsCard(
+             context: context,
+             title: 'App Theme',
+             onTap: () {},
+             trail: DropdownMenu( 
+               initialSelection: _listOfThemes[sma.themeIndex],
+               onSelected: (dynamic index) {
+                 Provider.of<SettingsManager>(context, listen: false).setTheme(index, context);
+                 print('${sma.themeIndex}');
+               },
+               dropdownMenuEntries: [
+                 for (var mode in _listOfThemes)
+                   DropdownMenuEntry(
+                     label: mode,
+                     value: mode
+                   )
+               ],
+             ),
+           ),
+           Gap(5),
+           SettingsCard(
+             context: context,
+             title: 'Use 12 hour clock',
+             onTap: () {},
+
+           ),
+         ],
+       ),
     );
+
     return Scaffold(
       appBar: AppBar(
         actions: [
@@ -213,8 +245,9 @@ class _SettingState extends State<SettingsPage> {
             padding: EdgeInsets.all(10.0),
             child: time_stream(context),
           ),
-
         ],
+        title: Text('Settings', style: getTextStyling(2, context)),
+        centerTitle: true,
       ),
       body: Center(
         child: _page, 

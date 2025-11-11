@@ -14,9 +14,14 @@ Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
   await MetadataGod.initialize();
   final savedThemeMode = await AdaptiveTheme.getThemeMode();
+  
+  Provider.debugCheckInvalidValueType = null;
   runApp(
-    ChangeNotifierProvider(
-      create: (context) => AudioManager(),
+    MultiProvider(
+      providers: [
+        Provider<AudioManager>(create: (context) => AudioManager()),
+        Provider<SettingsManager>(create: (context) => SettingsManager()),
+      ],
       child: APP(savedThemeMode: savedThemeMode),
     )
   );
@@ -28,6 +33,8 @@ class APP extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    Provider.of<SettingsManager>(context, listen: false).updateDefaultTheme(savedThemeMode);
+
     return AdaptiveTheme(
       light: ThemeData.light(useMaterial3: true),
       dark: ThemeData.dark(useMaterial3: true),
@@ -216,24 +223,6 @@ class _MyHomePageState extends State<MyHomePage> {
               Gap(10),
               FilledButton.tonal(
                 onPressed: () async {
-                  String? warning = await showDialog(
-                    context: context,
-                    builder: (BuildContext context) {
-                      return AvAlert(
-                        'Are you sure?',
-                        'Not all features are available in this mode, like metadata, and bugs may still be available.',
-                        <Widget>[
-                          TextButton(
-                            onPressed: () {
-                              Navigator.pop(context, 'yes!');
-                            },
-                            child: Text('I Understand'),
-                          ),
-                        ],
-                      );
-                    }
-                  );
-                  if (warning != null) {
                     final pathList = await getMultipleSongs(context);
                     if (pathList == null) {
                       // do nothing
@@ -249,7 +238,6 @@ class _MyHomePageState extends State<MyHomePage> {
                         Provider.of<AudioManager>(context, listen: false).Stop();
                       }
                     }
-                  }
                 },
                 child: Text('Playlist (manual selection)')
               ),

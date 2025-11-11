@@ -40,6 +40,7 @@ dependencies:
   audio_video_progress_bar: 2.0.3
   rxdart: 0.28.0
   adaptive_theme: 3.7.2
+  shared_preferences: 2.5.3
 
 dev_dependencies:
   flutter_test:
