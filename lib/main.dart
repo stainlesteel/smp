@@ -19,8 +19,8 @@ Future<void> main() async {
   runApp(
     MultiProvider(
       providers: [
-        Provider<AudioManager>(create: (context) => AudioManager()),
-        Provider<SettingsManager>(create: (context) => SettingsManager()),
+        ChangeNotifierProvider<AudioManager>(create: (context) => AudioManager()),
+        ChangeNotifierProvider<SettingsManager>(create: (context) => SettingsManager()),
       ],
       child: APP(savedThemeMode: savedThemeMode),
     )
@@ -262,6 +262,17 @@ class _MyHomePageState extends State<MyHomePage> {
                       );
                     },
                     child: const Text('Settings'),
+                  ),
+                  MenuItemButton(
+                    onPressed: () {
+                      final reso = Navigator.push(
+                        context,
+                        MaterialPageRoute(
+                          builder: (context) => AboutPage(context),
+                        ),
+                      );
+                    },
+                    child: const Text('About'),
                   ),
                 ],
                 builder: (_, MenuController controller, Widget? child) {

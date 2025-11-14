@@ -6,6 +6,7 @@ import 'comps.dart';
 import 'package:file_picker/file_picker.dart';
 import 'package:provider/provider.dart';
 import 'package:gap/gap.dart';
+import 'package:url_launcher/url_launcher.dart';
 
 class MusicPage extends StatefulWidget {
 
@@ -134,8 +135,6 @@ class _PlaylistState extends State<PlaylistPage> {
   @override
   Widget build(BuildContext context) {
     final ama = context.watch<AudioManager>();
-    Duration pos = ama.player.position;
-    Duration? dur = ama.player.duration;
 
     Widget page1 = SingleChildScrollView(
       scrollDirection: Axis.vertical,
@@ -143,6 +142,7 @@ class _PlaylistState extends State<PlaylistPage> {
         mainAxisAlignment: MainAxisAlignment.center,
         children: [
             ImageWidget(ama.metadataMap[ama.songIndex], 1),
+            Gap(5),
             playlistTitlePart(),
             Row(
               mainAxisSize: MainAxisSize.min,
@@ -228,12 +228,6 @@ class _SettingState extends State<SettingsPage> {
              ),
            ),
            Gap(5),
-           SettingsCard(
-             context: context,
-             title: 'Use 12 hour clock',
-             onTap: () {},
-
-           ),
          ],
        ),
     );
@@ -323,6 +317,104 @@ Widget about_music(BuildContext context, dynamic snap, [int selector = 0]) {
       ),
       body: Center(
         child: page, 
+      )
+    );
+
+}
+
+Widget AboutPage(BuildContext context) {
+    Widget _page = Column(
+      mainAxisAlignment: MainAxisAlignment.center,
+      children: <Widget>[
+        SingleChildScrollView(
+          child: Column(
+            mainAxisAlignment: MainAxisAlignment.center,
+            children: [
+              Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Text('smp', style: getTextStyling(0, context)),
+                  SizedBox(width: 15),
+                  Text('simple music player', style: getTextStyling(1, context)),
+                ],
+              ),
+              Gap(5),
+              FilledButton.tonal(
+                onPressed: () {},
+                child: Text('1.0.0', style: TextStyle(fontWeight: FontWeight.bold)),
+              ),
+              Gap(5),
+              SettingsCard(
+                context: context,
+                icon: Icons.pageview,
+                title: 'Credits',
+                vPadding: 0,
+                onTap: () {
+                  showDialog(
+                    context: context,
+                    builder: (BuildContext context) => Alert(
+                      'Credits',
+                      "Created by stainlesteel.\n Licensed under the Apache License.\n",
+                      context,
+                    ),
+                  );
+                },
+              ),
+              Gap(5),
+              SettingsCard(
+                context: context,
+                icon: Icons.commit,
+                title: 'Git Repository',
+                vPadding: 0,
+                onTap: () async {
+                  final Uri url = Uri.parse('https://github.com/stainlesteel/smp');
+                  if (!await launchUrl(url)) {
+                    showDialog(
+                      context: context,
+                      builder: (BuildContext ctx) {
+                        return Alert('BrowserError','Failed to open url in a browser.', ctx);
+                      },
+                    );
+                  }
+                },
+              ),
+              Gap(5),
+              SettingsCard(
+                context: context,
+                icon: Icons.warning,
+                title: 'Report an Issue',
+                vPadding: 0,
+                onTap: () async {
+                  final Uri url = Uri.parse('https://github.com/stainlesteel/smp/issues');
+                  if (!await launchUrl(url)) {
+                    showDialog(
+                      context: context,
+                      builder: (BuildContext ctx) {
+                        return Alert('BrowserError','Failed to open url in a browser.', ctx);
+                      },
+                    );
+                  }
+                },
+              ),
+            ],
+          ),
+        ),
+      ], 
+    );
+
+    return Scaffold(
+      appBar: AppBar(
+        actions: [
+          Padding(
+            padding: EdgeInsets.all(10.0),
+            child: time_stream(context),
+          ),
+        ],
+        title: Text('About', style: getTextStyling(2, context)),
+        centerTitle: true,
+      ),
+      body: Center(
+        child: _page, 
       )
     );
 

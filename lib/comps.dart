@@ -10,6 +10,7 @@ import 'package:audio_video_progress_bar/audio_video_progress_bar.dart';
 import 'pages.dart';
 import 'dart:async';
 import 'package:adaptive_theme/adaptive_theme.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 
 class PositionData {
   final Duration position;
@@ -57,7 +58,7 @@ class AudioManager with ChangeNotifier {
   }
 
   Future<void> buildMetadata(List<File> list) async {
-    int _tmpInt = 0;
+    int _tmpInt = songIndex;
     
     for (var file in list) {
       Metadata? _meta = await MetadataGod.readMetadata(file: file.path);
@@ -77,7 +78,7 @@ class AudioManager with ChangeNotifier {
 
   Future<void> Play() async {
     await player.play();
-    isPaused == false;
+    isPaused = false;
     notifyListeners();
   }
 
@@ -130,7 +131,8 @@ class AudioManager with ChangeNotifier {
     int _tmpInt = songIndex + 1;
     print('current int: $songIndex, tmp int: $_tmpInt');
     if (metadataMap[_tmpInt] != null) {
-      songIndex++;
+      songIndex += 1;
+      print('now current int is: $songIndex');
     } else {
 
     }
@@ -177,6 +179,39 @@ class AudioManager with ChangeNotifier {
 }
 
 class SettingsManager with ChangeNotifier {
+
+  Future<void> writePref(String key, var val) async {
+    final SharedPreferences prefs = await SharedPreferences.getInstance();
+
+    if (val is int) {
+      await prefs.setInt(key, val);
+    } else if (val is bool) {
+      await prefs.setBool(key, val);
+    } else if (val is double) {
+      await prefs.setDouble(key, val);
+    } else if (val is String) {
+      await prefs.setString(key, val);
+    } else if (val is List<String>) {
+      await prefs.setStringList(key, val);
+    }
+  }
+
+  Future<dynamic> getPref(String key, Type val) async {
+    final SharedPreferences prefs = await SharedPreferences.getInstance();
+
+    if (val is int) {
+      final data = prefs.getInt(key);
+    } else if (val is bool) {
+      final data = prefs.getBool(key);
+    } else if (val is double) {
+      final data = prefs.getDouble(key);
+    } else if (val is String) {
+      final data = prefs.getString(key);
+    } else if (val is List<String>) {
+      final data = prefs.getStringList(key);
+    }
+  }
+
   AdaptiveThemeMode themeMode = AdaptiveThemeMode.system; 
   late int? themeIndex;
   final Map<AdaptiveThemeMode, int?> themeMap = {AdaptiveThemeMode.system: 0,
@@ -206,9 +241,6 @@ class SettingsManager with ChangeNotifier {
     notifyListeners();
   }
 
-  Future<void> writePref(dynamic pref) {
-    final 
-  }
 }
 
 TextStyle getTextStyling(int index, BuildContext context) {
@@ -320,38 +352,32 @@ Widget TitlePart(Future<Metadata?> metafuture) {
          ); // since we need metadata data only in this area, the rest of the ui code doesn't need a FutureBuilder
 }
 
-class playlistTitlePart extends StatelessWidget {
-  const playlistTitlePart({super.key});
-
-  @override
-  Widget build(BuildContext context) {
-
-    final ama = context.watch<AudioManager>();
-    dynamic base = ama.metadataMap[ama.songIndex];
-    if (ama.isDataAvailable) {
-        return Column(
-          mainAxisAlignment: MainAxisAlignment.center,
-          children: <Widget>[
-            Text('${base?['title'] ?? 'Title Unavailable'}', style: getTextStyling(2, context)),
-            SingleChildScrollView(
-              scrollDirection: Axis.horizontal,
-              child: Row(
-                mainAxisSize: MainAxisSize.min,
-                mainAxisAlignment: MainAxisAlignment.center,
-                children: [
-                  Text('${base?['artist'] ?? 'Unknown artist'}', style: getTextStyling(3, context)),
-                  Text('  |  '),
-                  Text('${base?['album'] ?? 'Unknown album'}', style: getTextStyling(3, context)),
-                ],
-              ),
-            ),
-          ]
-        );
-    } else {
-        return const CircularProgressIndicator();
-    }
-  }
+Widget playlistTitlePart() {
+   return Consumer<AudioManager>(
+     builder: (context, ama, child) {
+       dynamic base = ama.metadataMap[ama.songIndex];
+           return Column(
+             mainAxisAlignment: MainAxisAlignment.center,
+             children: <Widget>[
+               Text('${base?['title'] ?? 'Title Unavailable'}', style: getTextStyling(2, context)),
+               SingleChildScrollView(
+                 scrollDirection: Axis.horizontal,
+                 child: Row(
+                   mainAxisSize: MainAxisSize.min,
+                   mainAxisAlignment: MainAxisAlignment.center,
+                   children: [
+                     Text('${base?['artist'] ?? 'Unknown artist'}', style: getTextStyling(3, context)),
+                     Text('  |  '),
+                     Text('${base?['album'] ?? 'Unknown album'}', style: getTextStyling(3, context)),
+                   ],
+                 ),
+               ),
+             ]
+           );
+       } 
+   );
 }
+
 Widget ProgBar(dynamic ama) {
   return SizedBox(
             width: 350.0,
@@ -415,8 +441,8 @@ Widget PlayListButtons(dynamic ama, BuildContext context) {
              mainAxisAlignment: MainAxisAlignment.center,
              children: <Widget>[
                IconButton(
-                onPressed: () {
-                  Provider.of<AudioManager>(context, listen: false).SeekBack();
+                onPressed: () async {
+                  await Provider.of<AudioManager>(context, listen: false).SeekBack();
                 },
                 icon: Icon(Icons.arrow_back),
                ),
@@ -439,8 +465,8 @@ Widget PlayListButtons(dynamic ama, BuildContext context) {
                  icon: Icon(Icons.arrow_right),
                ),
                IconButton(
-                onPressed: () {
-                  Provider.of<AudioManager>(context, listen: false).SeekNext();
+                onPressed: () async {
+                  await Provider.of<AudioManager>(context, listen: false).SeekNext();
                 },
                 icon: Icon(Icons.double_arrow),
                ),
@@ -536,7 +562,7 @@ Widget InfoButton(Future<Metadata?> metafuture, BuildContext context) {
 
 Widget InfoButton2(BuildContext context) {
   dynamic ama = context.watch<AudioManager>();
-  if (ama.isDataAvailable) {
+  if (ama.metadataMap != null) {
     return FilledButton.tonal(
        onPressed: () async {
          final reso = await Navigator.push(
@@ -556,7 +582,7 @@ Widget InfoButton2(BuildContext context) {
 Widget QueueButton(BuildContext context) {
   dynamic ama = context.watch<AudioManager>();
   dynamic base = ama.metadataMap;
-  if (ama.isDataAvailable) {
+  if (base[0] != null) {
     return FilledButton.tonal(
       onPressed: () async {
         showSheet(
@@ -590,7 +616,7 @@ Widget QueueButton(BuildContext context) {
   }
 }
 
-Widget Alert(String title, String cons) {
+Widget Alert(String title, String cons, BuildContext context) {
   Widget alert = AlertDialog(
     title: Text(title),
     content: Text(cons),
@@ -598,7 +624,8 @@ Widget Alert(String title, String cons) {
       TextButton(
         child: Text('Ok'),
         onPressed: () {
-         },
+          Navigator.pop(context);
+        },
       )
     ]
   );
